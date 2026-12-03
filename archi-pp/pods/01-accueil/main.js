@@ -15,6 +15,8 @@ import { creerModule } from './module.js'
 import { creerCiel } from './ciel.js'
 import { creerExterieur } from './exterieur.js'
 import { creerTuto } from './tuto.js'
+import { creerEcriteau } from './ecriteau.js'
+import { creerIphone, creerDiddl, creerReseaux } from './objets.js'
 import pod from './pod.json'
 
 document.title = pod.titre
@@ -47,33 +49,67 @@ const ciel = vueDuDessus ? null : creerCiel()
 if (ciel) scene.add(ciel.groupe)
 if (!vueDuDessus) scene.add(creerExterieur().groupe)
 
-// Les œuvres : chacune se souvient de sa couleur (stockage du SDK)
+// Pièce 1 : trois œuvres, chacune avec un écriteau sur son pilier (titre + description)
+const OEUVRES_PIECE_1 = [
+  {
+    titre: 'Iphone',
+    description:
+      "Ce rectangle noir permettait, à l'époque, un accès à toute la connaissance humaine tout en le gardant dans sa poche (même si en réalité il était plus utilisé pour envoyer des photos de chats mignons et s'insulter sur twitter)",
+    construire: creerIphone,
+  },
+  {
+    titre: 'Feuille Diddl',
+    description:
+      "Grande tendance dont la production s'est brutalement arrêtée en 2010. Les derniers temps, ces feuilles se vendaient à prix d'or. Nos experts supposent qu'elles étaient utilisées dans des sectes.",
+    construire: creerDiddl,
+  },
+  {
+    titre: 'Réseaux sociaux',
+    description:
+      "L'humanité n'a jamais été aussi connectée et pourtant ce fut aussi la période comptant le plus haut taux de solitude.",
+    construire: creerReseaux,
+  },
+]
+
+// Pièce 2 : œuvres provisoires, chacune se souvient de sa couleur (stockage du SDK)
 const formes = [
   () => new THREE.BoxGeometry(0.5, 0.5, 0.5),
   () => new THREE.SphereGeometry(0.32, 32, 16),
   () => new THREE.ConeGeometry(0.3, 0.6, 32),
 ]
 const oeuvres = []
+const ecriteaux = []
+const RAYON_PILIER = { haut: 0.4, bas: 0.45 } // m, le pilier s'évase vers le bas
 
-function creerOeuvre(numero, x, z, forme) {
+function creerOeuvre(numero, x, z, { construire, forme, titre, description }) {
   const socle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.4, 1, 32),
+    new THREE.CylinderGeometry(RAYON_PILIER.haut, RAYON_PILIER.bas, 1, 32),
     new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 }),
   )
   socle.position.set(x, 0.5, z)
-  const oeuvre = new THREE.Mesh(
-    forme(),
-    new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
-  )
+  const oeuvre = construire
+    ? construire()
+    : new THREE.Mesh(
+        forme(),
+        new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
+      )
   oeuvre.position.set(x, 1.4, z)
-  for (const objet of [socle, oeuvre]) objet.castShadow = objet.receiveShadow = true
   scene.add(socle, oeuvre)
-  oeuvres.push({ numero, maillage: oeuvre, socle })
-  return oeuvre
+  oeuvre.traverse((objet) => {
+    if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
+  })
+  socle.castShadow = socle.receiveShadow = true
+  const ecriteau = titre
+    ? creerEcriteau(scene, camera, { x, z, rayonHaut: RAYON_PILIER.haut, rayonBas: RAYON_PILIER.bas, titre, description })
+    : null
+  if (ecriteau) ecriteaux.push(ecriteau)
+  oeuvres.push({ numero, maillage: oeuvre, socle, ecriteau, titre })
 }
 
 module.oeuvres.forEach((piece, indice) =>
-  piece.forEach(({ x, z }, i) => creerOeuvre(indice * 3 + i + 1, x, z, formes[i])),
+  piece.forEach(({ x, z }, i) =>
+    creerOeuvre(indice * 3 + i + 1, x, z, indice === 0 ? OEUVRES_PIECE_1[i] : { forme: formes[i] }),
+  ),
 )
 
 // Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
@@ -83,7 +119,7 @@ if (vueDuDessus) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.6
 } else {
-  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle }) => [maillage, socle])]
+  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle, ecriteau }) => [maillage, socle, ...(ecriteau ? [ecriteau.groupe] : [])])]
   for (const objet of caches) objet.visible = false
   scene.environment = pmrem.fromScene(scene, 0.02, 0.1, 1200, { position: new THREE.Vector3(0, 2, 0) }).texture
   for (const objet of caches) objet.visible = true
@@ -97,18 +133,41 @@ let cameraRendu = camera
 // Vue FPS commune : on marche dans les 2 pièces, le sas et le porche
 const fps = vueDuDessus ? null : creerFps({ camera, canvas, limites: module.limites })
 const tuto = vueDuDessus ? null : creerTuto(camera)
-for (const { numero, maillage } of oeuvres) {
-  fps?.rendreInteractif(
-    maillage,
-    () => {
-      const couleur = Math.floor(Math.random() * 0xffffff)
-      maillage.material.color.setHex(couleur)
-      stockage.ecrire(`oeuvre-${numero}`, couleur)
-      tuto?.interaction()
-    },
-    `changer la couleur de l'œuvre ${numero}`,
-  )
+for (const { numero, maillage, socle, ecriteau, titre } of oeuvres) {
+  if (!ecriteau) {
+    // Œuvre provisoire (pièce 2) : change de couleur
+    fps?.rendreInteractif(
+      maillage,
+      () => {
+        const couleur = Math.floor(Math.random() * 0xffffff)
+        maillage.material.color.setHex(couleur)
+        stockage.ecrire(`oeuvre-${numero}`, couleur)
+        tuto?.interaction()
+      },
+      `changer la couleur de l'œuvre ${numero}`,
+    )
+    continue
+  }
+  // E sur l'œuvre ou sur son pilier : agrandit l'écriteau devant le visiteur, E à nouveau le range
+  const libelle = () => (ecriteau.ouvert ? "ranger l'écriteau" : `lire l'écriteau : ${titre}`)
+  const basculer = () => {
+    for (const autre of ecriteaux) if (autre !== ecriteau) autre.fermer()
+    ecriteau.basculer()
+    tuto?.interaction()
+    for (const cible of [maillage, socle]) fps?.rendreInteractif(cible, basculer, libelle())
+  }
+  for (const cible of [maillage, socle]) fps?.rendreInteractif(cible, basculer, libelle())
 }
+
+// Un écriteau ouvert se range avec E, même sans viser le pilier (la vue FPS ne voit pas cet E) ;
+// il se range aussi tout seul quand le visiteur s'éloigne
+const fermerTout = () => ecriteaux.forEach((ecriteau) => ecriteau.fermer())
+function fermerAuClavier(e) {
+  if (e.code !== 'KeyE' || !ecriteaux.some((ecriteau) => ecriteau.ouvert)) return
+  e.stopImmediatePropagation()
+  if (!e.repeat) fermerTout()
+}
+addEventListener('keydown', fermerAuClavier, true)
 
 function redimensionner() {
   renderer.setSize(innerWidth, innerHeight, false)
@@ -127,6 +186,10 @@ function boucle(t) {
   for (const { maillage } of oeuvres) maillage.rotation.y += dt * 0.5
   ciel?.mettreAJour(dt)
   fps?.mettreAJour(dt)
+  for (const ecriteau of ecriteaux) {
+    if (ecriteau.ouvert && ecriteau.distance() > 3.5) ecriteau.fermer()
+    ecriteau.mettreAJour(dt)
+  }
   tuto?.mettreAJour()
   renderer.render(scene, cameraRendu)
 }
@@ -137,6 +200,8 @@ surEntree(() => {
 })
 surSortie(() => {
   renderer.setAnimationLoop(null)
+  removeEventListener('keydown', fermerAuClavier, true)
+  fermerTout()
   fps?.liberer()
 })
 
