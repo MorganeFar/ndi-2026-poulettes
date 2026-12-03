@@ -1,6 +1,10 @@
 # Modèle de pod
 
-Pod vide en vue FPS. Il a deux pièces reliées par une ouverture, et 3 œuvres d'exemple par pièce : appuie sur E en en visant une pour changer sa couleur, qui est gardée grâce à `stockage`.
+Pod vide en vue FPS, à l'intérieur d'un module lunaire. Ses deux pièces sont des modules ronds coiffés d'une verrière, reliés par un court tunnel. Par la verrière, on voit les étoiles et la Terre (`ciel.js`, généré dans le code, sans asset).
+
+Chaque pièce a 3 œuvres d'exemple : appuie sur E en en visant une pour changer sa couleur, qui est gardée grâce à `stockage`.
+
+Les pièces étant rondes, les zones de marche (`limites`) sont des disques découpés en bandes par `limitesDisque`, plus un rectangle pour le tunnel. En vue du dessus, la verrière et le toit du tunnel sont masqués et le ciel n'est pas créé.
 
 Un pod a au plus 2 pièces, et chaque pièce expose 3 à 4 œuvres.
 
