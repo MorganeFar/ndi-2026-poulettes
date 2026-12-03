@@ -9,6 +9,7 @@
 // la garde et le support vie restent derrière des portes fermées ([F]), pour le décor.
 
 import * as THREE from 'three'
+import { creerMateriaux, uvBoite, uvEchelle } from './textures.js'
 
 export const RAYON = 7 // m
 const HAUTEUR_MUR = 1 // m, le muret ; la verrière commence au-dessus
@@ -21,13 +22,12 @@ const PORTE = { largeur: 1.4, hauteur: 2.1 }
 // Le porche du sas, vers −x : un tube qui traverse le muret et finit par la porte vitrée
 const PORCHE = { minZ: 1.6, maxZ: 3.2, debutX: -5.6, finX: -7.6, hauteur: 2.5 }
 
+// Teintes des matières (textures.js) : sols des pièces (dalles), sols techniques (tôle), accents des portes
 const COULEURS = {
-  piece1: 0x5a3f38,
-  piece2: 0x343c47,
-  technique: 0x22262c,
-  garde: 0x1c2b33,
-  cloison: 0xd9d6cf,
-  muret: 0xcfcac0,
+  piece1: 0x6a4a42,
+  piece2: 0x3c4552,
+  technique: 0x60666e,
+  garde: 0x4f6670,
   orange: 0xf2a33a,
   vert: 0x3ecf8e,
   gris: 0x9aa0a8,
@@ -37,20 +37,24 @@ const COULEURS = {
 const hauteurVerriere = (d) => HAUTEUR_MUR + ECRASEMENT * Math.sqrt(Math.max(0, RAYON ** 2 - d ** 2))
 
 /**
- * Construit le module dans `scene`.
- * @returns {{ toit: THREE.Object3D[], limites: object[], depart: THREE.Vector3, oeuvres: {x: number, z: number}[][] }}
+ * Construit le module dans `scene`, rangé dans un seul groupe.
+ * @returns {{ groupe: THREE.Group, toit: THREE.Object3D[], limites: object[], depart: THREE.Vector3, oeuvres: {x: number, z: number}[][] }}
  *   toit : à masquer en vue du dessus ; limites : zones de marche pour creerFps ;
  *   oeuvres : emplacements des œuvres, par pièce.
  */
 export function creerModule(scene, renderer) {
+  const groupe = new THREE.Group()
+  scene.add(groupe)
   const toit = []
+  const mats = creerMateriaux(renderer)
+  const metal = mats.metal
+  // Couleur unie, pour les petits accents (cadres de portes, poignées, conduites)
   const materiau = (couleur, options = {}) =>
     new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.85, ...options })
-  const metal = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.6, roughness: 0.35 })
 
-  function boite(l, h, p, couleur, x, y, z, parent = scene) {
+  function boite(l, h, p, couleur, x, y, z, parent = groupe) {
     const maillage = new THREE.Mesh(
-      new THREE.BoxGeometry(l, h, p),
+      uvBoite(new THREE.BoxGeometry(l, h, p)),
       typeof couleur === 'number' ? materiau(couleur) : couleur,
     )
     maillage.position.set(x, y, z)
@@ -58,7 +62,7 @@ export function creerModule(scene, renderer) {
     return maillage
   }
 
-  // --- Plancher : une couleur par zone, comme sur le plan ---
+  // --- Plancher : une couleur par zone, comme sur le plan ; dalles dans les pièces, tôle ailleurs ---
   const zones = {
     piece1: [-RAYON, 0, -RAYON, SEPARATION],
     piece2: [0, RAYON, -RAYON, SEPARATION],
@@ -66,23 +70,26 @@ export function creerModule(scene, renderer) {
     garde: [-X_GARDE, X_GARDE, SEPARATION, RAYON],
     support: [X_GARDE, RAYON, SEPARATION, RAYON],
   }
-  const couleurSol = { piece1: COULEURS.piece1, piece2: COULEURS.piece2, garde: COULEURS.garde }
+  const solDe = {
+    piece1: mats.dalle(COULEURS.piece1),
+    piece2: mats.dalle(COULEURS.piece2),
+    garde: mats.tole(COULEURS.garde),
+  }
   for (const [nom, zone] of Object.entries(zones)) {
+    // Les UV d'une ShapeGeometry sont ses coordonnées : déjà en mètres
     const forme = new THREE.Shape(polygoneZone(...zone).map(([x, z]) => new THREE.Vector2(x, -z)))
-    const sol = new THREE.Mesh(new THREE.ShapeGeometry(forme), materiau(couleurSol[nom] ?? COULEURS.technique, { roughness: 0.7 }))
+    const sol = new THREE.Mesh(new THREE.ShapeGeometry(forme), solDe[nom] ?? mats.tole(COULEURS.technique))
     sol.rotation.x = -Math.PI / 2
-    scene.add(sol)
+    groupe.add(sol)
   }
 
   // --- Muret (double paroi) et couronne, ouverts au passage du porche ---
   for (const rayon of [RAYON, RAYON + 0.15]) {
     const { debut, longueur } = arcHorsPorche(rayon)
-    const paroi = new THREE.Mesh(
-      new THREE.CylinderGeometry(rayon, rayon, HAUTEUR_MUR, 96, 1, true, Math.PI / 2 - debut - longueur, longueur),
-      materiau(COULEURS.muret, { side: THREE.DoubleSide }),
-    )
+    const geometrie = new THREE.CylinderGeometry(rayon, rayon, HAUTEUR_MUR, 96, 1, true, Math.PI / 2 - debut - longueur, longueur)
+    const paroi = new THREE.Mesh(uvEchelle(geometrie, longueur * rayon, HAUTEUR_MUR), mats.isolant)
     paroi.position.y = HAUTEUR_MUR / 2
-    scene.add(paroi)
+    groupe.add(paroi)
   }
   {
     const { debut, longueur } = arcHorsPorche(RAYON + 0.075)
@@ -91,19 +98,13 @@ export function creerModule(scene, renderer) {
       const a = debut + (i / 96) * longueur
       points.push(new THREE.Vector3(Math.cos(a) * (RAYON + 0.075), HAUTEUR_MUR, Math.sin(a) * (RAYON + 0.075)))
     }
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 192, 0.1, 8, false), metal))
+    groupe.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 192, 0.1, 8, false), metal))
   }
 
   // --- Verrière : verre découpé dans le volume du porche, arceaux, anneau, sommet ---
   renderer.localClippingEnabled = true
-  const verre = new THREE.MeshStandardMaterial({
-    color: 0x9fc8ff,
-    transparent: true,
-    opacity: 0.12,
-    roughness: 0.05,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    // Seul ce qui est du mauvais côté des 4 plans à la fois (la boîte du porche) est retiré
+  // Seul ce qui est du mauvais côté des 4 plans à la fois (la boîte du porche) est retiré
+  const decoupePorche = {
     clipIntersection: true,
     clippingPlanes: [
       new THREE.Plane(new THREE.Vector3(1, 0, 0), -PORCHE.debutX), // x < debutX
@@ -111,11 +112,12 @@ export function creerModule(scene, renderer) {
       new THREE.Plane(new THREE.Vector3(0, 0, 1), -PORCHE.maxZ), // z < maxZ
       new THREE.Plane(new THREE.Vector3(0, 1, 0), -PORCHE.hauteur), // y < hauteur
     ],
-  })
+  }
+  const formeDome = new THREE.SphereGeometry(RAYON, 96, 24, 0, 2 * Math.PI, 0, Math.PI / 2)
   const dome = new THREE.Group()
   dome.position.y = HAUTEUR_MUR
   dome.scale.y = ECRASEMENT
-  dome.add(new THREE.Mesh(new THREE.SphereGeometry(RAYON, 96, 24, 0, 2 * Math.PI, 0, Math.PI / 2), verre))
+  dome.add(...vitrage(formeDome, { couleur: 0x9fc8ff, opacite: 0.08, ...decoupePorche }))
   // 4 arceaux (demi-tores verticaux) = 8 nervures ; aucune ne passe dans le porche
   for (let k = 0; k < 4; k++) {
     const arceau = new THREE.Mesh(new THREE.TorusGeometry(RAYON, 0.045, 8, 64, Math.PI), metal)
@@ -132,7 +134,7 @@ export function creerModule(scene, renderer) {
   sommet.rotation.x = Math.PI / 2
   sommet.position.y = Math.sqrt(RAYON ** 2 - 0.7 ** 2)
   dome.add(sommet)
-  scene.add(dome)
+  groupe.add(dome)
   toit.push(dome)
 
   // --- Cloisons et portes ---
@@ -180,36 +182,36 @@ export function creerModule(scene, renderer) {
       }
       const geometrie = new THREE.ExtrudeGeometry(forme, { depth: EPAISSEUR, bevelEnabled: false })
       geometrie.translate(0, 0, -EPAISSEUR / 2)
-      const morceau = new THREE.Mesh(geometrie, materiau(COULEURS.cloison))
+      const morceau = new THREE.Mesh(geometrie, mats.panneau) // UV des faces : la forme, en mètres
       morceau.position.set(de[0], 0, de[1])
       morceau.rotation.y = rotation
-      scene.add(morceau)
+      groupe.add(morceau)
     }
 
     for (const porte of portes) {
-      const groupe = new THREE.Group()
-      groupe.position.set(de[0] + dir[0] * porte.s, 0, de[1] + dir[1] * porte.s)
-      groupe.rotation.y = rotation
-      scene.add(groupe)
-      construirePorte(groupe, porte, haut(porte.s))
+      const repere = new THREE.Group()
+      repere.position.set(de[0] + dir[0] * porte.s, 0, de[1] + dir[1] * porte.s)
+      repere.rotation.y = rotation
+      groupe.add(repere)
+      construirePorte(repere, porte, haut(porte.s))
     }
   }
 
   /** Une porte dans un repère local : x le long de la cloison, z à travers. */
-  function construirePorte(groupe, { ouverte, couleur, nom }, hautCloison) {
+  function construirePorte(repere, { ouverte, couleur, nom }, hautCloison) {
     const { largeur, hauteur } = PORTE
     const cadre = materiau(couleur, { emissive: couleur, emissiveIntensity: 0.25 })
-    boite(0.08, hauteur, EPAISSEUR + 0.06, cadre, -largeur / 2 + 0.04, hauteur / 2, 0, groupe)
-    boite(0.08, hauteur, EPAISSEUR + 0.06, cadre, largeur / 2 - 0.04, hauteur / 2, 0, groupe)
-    boite(largeur, 0.08, EPAISSEUR + 0.06, cadre, 0, hauteur - 0.04, 0, groupe)
+    boite(0.08, hauteur, EPAISSEUR + 0.06, cadre, -largeur / 2 + 0.04, hauteur / 2, 0, repere)
+    boite(0.08, hauteur, EPAISSEUR + 0.06, cadre, largeur / 2 - 0.04, hauteur / 2, 0, repere)
+    boite(largeur, 0.08, EPAISSEUR + 0.06, cadre, 0, hauteur - 0.04, 0, repere)
     if (hautCloison > hauteur + 0.02) {
       // Le linteau compte comme le toit : masqué en vue du dessus
-      toit.push(boite(largeur, hautCloison - hauteur, EPAISSEUR, COULEURS.cloison, 0, (hauteur + hautCloison) / 2, 0, groupe))
+      toit.push(boite(largeur, hautCloison - hauteur, EPAISSEUR, mats.panneau, 0, (hauteur + hautCloison) / 2, 0, repere))
     }
     if (!ouverte) {
       // Battant fermé : on ne passe pas (rien dans les limites), aucune interaction
-      boite(largeur - 0.16, hauteur - 0.08, 0.06, 0x7d838c, 0, (hauteur - 0.08) / 2, 0, groupe)
-      boite(largeur - 0.16, 0.12, 0.08, 0x30343a, 0, 1.05, 0, groupe)
+      boite(largeur - 0.16, hauteur - 0.08, 0.06, mats.brosse(0xa4aab2), 0, (hauteur - 0.08) / 2, 0, repere)
+      boite(largeur - 0.16, 0.12, 0.08, mats.danger, 0, 1.05, 0, repere)
       for (const cote of [-1, 1]) {
         const voyant = new THREE.Mesh(
           new THREE.CircleGeometry(0.05, 16),
@@ -217,7 +219,7 @@ export function creerModule(scene, renderer) {
         )
         voyant.position.set(largeur / 2 - 0.25, 1.35, cote * 0.045)
         if (cote < 0) voyant.rotation.y = Math.PI
-        groupe.add(voyant)
+        repere.add(voyant)
       }
     }
     if (nom) {
@@ -225,7 +227,7 @@ export function creerModule(scene, renderer) {
         const plaque = plaqueNom(nom, couleur)
         plaque.position.set(0, hauteur + 0.2, cote * (EPAISSEUR / 2 + 0.02))
         if (cote < 0) plaque.rotation.y = Math.PI
-        groupe.add(plaque)
+        repere.add(plaque)
         toit.push(plaque)
       }
     }
@@ -238,44 +240,35 @@ export function creerModule(scene, renderer) {
     const milieuX = (debutX + finX) / 2
     const milieuZ = (minZ + maxZ) / 2
     const largeur = maxZ - minZ
-    for (const z of [minZ, maxZ]) boite(longueur, h, EPAISSEUR, COULEURS.muret, milieuX, h / 2, z)
-    const sol = new THREE.Mesh(new THREE.PlaneGeometry(longueur, largeur), materiau(COULEURS.technique, { roughness: 0.7 }))
+    for (const z of [minZ, maxZ]) boite(longueur, h, EPAISSEUR, mats.panneau, milieuX, h / 2, z)
+    const sol = new THREE.Mesh(uvBoite(new THREE.PlaneGeometry(longueur, largeur)), mats.tole(COULEURS.technique))
     sol.rotation.x = -Math.PI / 2
     sol.position.set(milieuX, 0.003, milieuZ)
-    scene.add(sol)
-    toit.push(boite(longueur, 0.1, largeur + EPAISSEUR, COULEURS.muret, milieuX, h + 0.05, milieuZ))
+    groupe.add(sol)
+    toit.push(boite(longueur, 0.1, largeur + EPAISSEUR, mats.panneau, milieuX, h + 0.05, milieuZ))
 
     // La porte vitrée, au bout : cadre métal, imposte pleine, grand vitrage avec hublot
     const hauteurPorte = 2.1
     boite(0.1, h, 0.1, metal, finX, h / 2, minZ + 0.05)
     boite(0.1, h, 0.1, metal, finX, h / 2, maxZ - 0.05)
-    boite(0.1, h - hauteurPorte, largeur, COULEURS.muret, finX, (h + hauteurPorte) / 2, milieuZ)
+    boite(0.1, h - hauteurPorte, largeur, mats.panneau, finX, (h + hauteurPorte) / 2, milieuZ)
     boite(0.12, 0.08, largeur, metal, finX, hauteurPorte, milieuZ)
     boite(0.12, 0.06, largeur, metal, finX, 0.03, milieuZ)
-    const vitre = new THREE.Mesh(
-      new THREE.PlaneGeometry(largeur - 0.1, hauteurPorte - 0.1),
-      new THREE.MeshStandardMaterial({
-        color: 0xbfe3ff,
-        transparent: true,
-        opacity: 0.18,
-        roughness: 0.05,
-        metalness: 0.1,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    )
+    const vitre = new THREE.Group()
+    vitre.add(...vitrage(new THREE.PlaneGeometry(largeur - 0.1, hauteurPorte - 0.1), { couleur: 0xbfe3ff, opacite: 0.12 }))
     vitre.rotation.y = Math.PI / 2
     vitre.position.set(finX, hauteurPorte / 2, milieuZ)
-    scene.add(vitre)
+    groupe.add(vitre)
+    boite(0.12, 0.1, largeur, mats.danger, finX + 0.02, 0.11, milieuZ) // seuil à bandes de danger
     const hublot = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 8, 32), metal)
     hublot.rotation.y = Math.PI / 2
     hublot.position.set(finX, 1.45, milieuZ)
-    scene.add(hublot)
+    groupe.add(hublot)
     // Le voyant vert rond du plan, et un petit boîtier de commande (décor)
     const voyant = new THREE.Mesh(new THREE.CircleGeometry(0.09, 24), new THREE.MeshBasicMaterial({ color: COULEURS.vert }))
     voyant.rotation.y = Math.PI / 2
     voyant.position.set(finX + 0.06, (h + hauteurPorte) / 2, milieuZ) // sur l'imposte
-    scene.add(voyant)
+    groupe.add(voyant)
     const boitier = boite(0.22, 0.32, 0.08, 0x30343a, debutX - 0.6, 1.25, maxZ - EPAISSEUR / 2 - 0.04)
     for (const [dy, c] of [[0.08, 0xffb347], [0, COULEURS.vert], [-0.08, 0xff3b3b]]) {
       const bouton = new THREE.Mesh(new THREE.CircleGeometry(0.025, 12), new THREE.MeshBasicMaterial({ color: c }))
@@ -288,12 +281,12 @@ export function creerModule(scene, renderer) {
   // --- Décor technique ---
   // Sas : casiers à combinaisons et un banc
   for (let i = 0; i < 3; i++) {
-    const casier = boite(0.5, 1.9, 0.4, 0x4c6a8a, -3.17 + i * 0.52, 0.95, SEPARATION + EPAISSEUR / 2 + 0.21)
+    const casier = boite(0.5, 1.9, 0.4, mats.brosse(0x5d7fa3), -3.17 + i * 0.52, 0.95, SEPARATION + EPAISSEUR / 2 + 0.21)
     boite(0.04, 0.3, 0.02, 0xd0d4da, 0.16, 0.1, 0.21, casier)
   }
-  boite(1.6, 0.45, 0.45, 0x6b6f76, -2.3, 0.225, 5.2)
+  boite(1.6, 0.45, 0.45, mats.brosse(0x7a7f87), -2.3, 0.225, 5.2)
   // Garde : pupitre, écrans, siège, armoire
-  boite(2.2, 0.8, 0.7, 0x3a3f46, 0, 0.4, 2.0)
+  boite(2.2, 0.8, 0.7, mats.brosse(0x4a5059), 0, 0.4, 2.0)
   for (const dx of [-0.6, 0.6]) {
     // Les écrans regardent le siège (+z)
     const support = boite(0.84, 0.54, 0.04, 0x202328, dx, 1.15, 1.85)
@@ -303,15 +296,15 @@ export function creerModule(scene, renderer) {
     support.add(ecran)
   }
   boite(0.5, 0.5, 0.5, 0x2c3036, 0, 0.25, 2.9)
-  boite(1.2, 2.0, 0.6, 0x51565e, 0, 1.0, 5.6)
+  boite(1.2, 2.0, 0.6, mats.brosse(0x5f656e), 0, 1.0, 5.6)
   // Support vie : cuves, armoires techniques, conduites
   for (const [x, z, r] of [[2.9, 2.5, 0.45], [4.1, 3.4, 0.5], [2.8, 4.6, 0.4]]) {
-    const cuve = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2, 24), materiau(0xb8bec6, { metalness: 0.4, roughness: 0.4 }))
+    const cuve = new THREE.Mesh(uvEchelle(new THREE.CylinderGeometry(r, r, 2, 24), 2 * Math.PI * r, 2), mats.brosse(0xd0d5dc))
     cuve.position.set(x, 1, z)
-    scene.add(cuve)
+    groupe.add(cuve)
     boite(r * 2.05, 0.06, 0.06, 0xf2a33a, x, 1.5, z + r * 0.9)
   }
-  boite(0.6, 1.8, 1.4, 0x3d4f45, 5.5, 0.9, 2.6)
+  boite(0.6, 1.8, 1.4, mats.brosse(0x5a7565), 5.5, 0.9, 2.6)
   boite(3.0, 0.12, 0.12, 0x8a9099, 3.6, 2.2, 1.6)
 
   // --- Lumières : pièces, sas, et très peu dans les locaux fermés ---
@@ -324,7 +317,7 @@ export function creerModule(scene, renderer) {
   ]) {
     const lampe = new THREE.PointLight(0xfff1dd, intensite, 0, 1.5)
     lampe.position.set(x, y, z)
-    scene.add(lampe)
+    groupe.add(lampe)
   }
 
   // --- Zones de marche (la vue FPS ne connaît que des rectangles) ---
@@ -340,7 +333,16 @@ export function creerModule(scene, renderer) {
     { minX: PORCHE.finX + 0.3, maxX: PORCHE.debutX + 0.6, minZ: PORCHE.minZ + 0.4, maxZ: PORCHE.maxZ - 0.4 },
   ]
 
+  // Ombres du soleil : tout ce qui est opaque en projette et en reçoit ; le verre, non
+  groupe.traverse((objet) => {
+    if (!objet.isMesh) return
+    const opaque = !objet.material.transparent
+    objet.castShadow = opaque && !objet.material.isMeshBasicMaterial
+    objet.receiveShadow = opaque
+  })
+
   return {
+    groupe,
     toit,
     limites,
     depart: new THREE.Vector3(-3, 1.6, 0.2),
@@ -358,6 +360,29 @@ function arcHorsPorche(rayon) {
   const debut = angle(PORCHE.minZ) // l'arc part sous le porche…
   const fin = angle(PORCHE.maxZ) + 2 * Math.PI // …et fait le tour jusqu'au-dessus
   return { debut, longueur: fin - debut }
+}
+
+/**
+ * Un vitrage : une teinte très transparente, plus un reflet ajouté par-dessus.
+ * Le reflet est un matériau noir non métallique en mélange additif : il n'ajoute que ce qu'il
+ * reflète (l'environnement, les lampes), faiblement de face et fortement en rasant, sans assombrir la vue.
+ */
+function vitrage(geometrie, { couleur, opacite, ...decoupe }) {
+  const commun = { transparent: true, side: THREE.DoubleSide, depthWrite: false, ...decoupe }
+  return [
+    new THREE.Mesh(geometrie, new THREE.MeshStandardMaterial({ color: couleur, opacity: opacite, roughness: 0.05, ...commun })),
+    new THREE.Mesh(
+      geometrie,
+      new THREE.MeshStandardMaterial({
+        color: 0x000000,
+        metalness: 0,
+        roughness: 0.04,
+        blending: THREE.AdditiveBlending,
+        envMapIntensity: 1.5,
+        ...commun,
+      }),
+    ),
+  ]
 }
 
 /** Polygone (points [x, z]) de l'intersection du disque du module et d'un rectangle. */

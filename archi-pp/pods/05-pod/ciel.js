@@ -54,6 +54,13 @@ export function creerCiel() {
   // Le soleil éclaire aussi un peu l'intérieur des modules
   const soleil = new THREE.DirectionalLight(0xfff6e8, 1.2)
   soleil.position.copy(DIRECTION_SOLEIL).multiplyScalar(100)
+  // Ombres : une caméra d'ombre qui couvre le module, son porche et le rover
+  soleil.castShadow = true
+  soleil.shadow.mapSize.set(2048, 2048)
+  Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 60, far: 160 })
+  soleil.shadow.camera.updateProjectionMatrix()
+  soleil.shadow.bias = -0.0005
+  soleil.shadow.normalBias = 0.02
   groupe.add(soleil)
 
   return {
@@ -92,6 +99,7 @@ function materiauTerre(map, transparent = false) {
         vec4 couleur = texture2D(map, vUv);
         float jour = smoothstep(-0.05, 0.2, dot(normalize(vNormale), soleil));
         gl_FragColor = vec4(couleur.rgb * (0.025 + 1.15 * jour), couleur.a);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   })

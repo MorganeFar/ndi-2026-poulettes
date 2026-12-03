@@ -11,9 +11,10 @@ Les fichiers :
 - `module.js` : le module (muret, verrière, cloisons, portes, sas, décor technique), les emplacements des œuvres et les zones de marche (`limites`, en bandes, car les pièces sont rondes) ;
 - `exterieur.js` : le sol lunaire, ses cratères et ses rochers, et le rover ;
 - `ciel.js` : les étoiles, la Terre et le soleil ;
+- `textures.js` : les matières du module (panneaux, isolant, dalles, tôle, métal brossé, bandes de danger), générées dans le code ;
 - `bruit.js` : le bruit procédural utilisé par la Terre et le sol.
 
-Tout est généré dans le code, sans asset. En vue du dessus, la verrière, les linteaux et le toit du porche sont masqués, et ni le ciel ni l'extérieur ne sont créés.
+Le métal et la verrière reflètent le paysage lunaire (capté une fois au chargement), et le soleil projette des ombres. Tout est généré dans le code, sans asset. En vue du dessus, la verrière, les linteaux et le toit du porche sont masqués, et ni le ciel ni l'extérieur ne sont créés.
 
 Un pod a au plus 2 pièces, et chaque pièce expose 3 à 4 œuvres.
 

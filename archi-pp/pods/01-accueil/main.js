@@ -10,6 +10,7 @@ import * as THREE from 'three'
 import { pret, surEntree, surSortie, stockage, vueDuDessus } from '../../commun/sdk.js'
 import { creerFps } from '../../commun/fps.js'
 import { cameraVueDuDessus } from '../../commun/vue-dessus.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { creerModule } from './module.js'
 import { creerCiel } from './ciel.js'
 import { creerExterieur } from './exterieur.js'
@@ -25,11 +26,17 @@ document.documentElement.classList.toggle('vue-dessus', vueDuDessus)
 const canvas = document.querySelector('#scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: vueDuDessus })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+// Rendu des couleurs plus doux pour les zones très claires (sol lunaire, lampes)
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.1
+// Ombres du soleil (ciel.js), seulement pendant la visite
+renderer.shadowMap.enabled = !vueDuDessus
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
 const scene = new THREE.Scene()
 scene.background = vueDuDessus ? null : new THREE.Color(0x000000)
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200)
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.7))
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.45))
 
 // Le module : murs, verrière, cloisons, portes, sas, décor technique
 const module = creerModule(scene, renderer)
@@ -59,14 +66,29 @@ function creerOeuvre(numero, x, z, forme) {
     new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
   )
   oeuvre.position.set(x, 1.4, z)
+  for (const objet of [socle, oeuvre]) objet.castShadow = objet.receiveShadow = true
   scene.add(socle, oeuvre)
-  oeuvres.push({ numero, maillage: oeuvre })
+  oeuvres.push({ numero, maillage: oeuvre, socle })
   return oeuvre
 }
 
 module.oeuvres.forEach((piece, indice) =>
   piece.forEach(({ x, z }, i) => creerOeuvre(indice * 3 + i + 1, x, z, formes[i])),
 )
+
+// Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
+// capté une fois depuis le centre du module, module et œuvres cachés ; en vue du dessus, une pièce neutre.
+const pmrem = new THREE.PMREMGenerator(renderer)
+if (vueDuDessus) {
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.6
+} else {
+  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle }) => [maillage, socle])]
+  for (const objet of caches) objet.visible = false
+  scene.environment = pmrem.fromScene(scene, 0.02, 0.1, 1200, { position: new THREE.Vector3(0, 2, 0) }).texture
+  for (const objet of caches) objet.visible = true
+}
+pmrem.dispose()
 
 // Vue du dessus : on retire le toit et on regarde d'en haut
 if (vueDuDessus) for (const element of module.toit) element.visible = false

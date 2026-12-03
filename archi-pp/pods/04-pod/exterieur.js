@@ -13,7 +13,13 @@ export function creerExterieur() {
   const groupe = new THREE.Group()
   const crateres = creerCrateres()
   const altitude = (x, z) => altitudeSol(x, z, crateres)
-  groupe.add(creerSol(altitude), creerRochers(altitude), creerRover())
+  const sol = creerSol(altitude)
+  sol.receiveShadow = true // l'ombre du module tombe dehors
+  const rover = creerRover()
+  rover.traverse((objet) => {
+    if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
+  })
+  groupe.add(sol, creerRochers(altitude), rover)
   return { groupe }
 }
 
@@ -58,7 +64,8 @@ function creerSol(altitude) {
   const positions = []
   const couleurs = []
   for (let i = 0; i <= anneaux; i++) {
-    const r = RAYON_SOL * (i / anneaux) ** 2.2
+    // Le premier anneau n'est pas de rayon nul, pour ne pas avoir de triangles aplatis en un point
+    const r = RAYON_SOL * ((i + 0.5) / (anneaux + 0.5)) ** 2.2
     for (let j = 0; j < secteurs; j++) {
       const a = (j / secteurs) * 2 * Math.PI
       const x = Math.cos(a) * r
@@ -85,7 +92,10 @@ function creerSol(altitude) {
   geometrie.computeVertexNormals()
   return new THREE.Mesh(
     geometrie,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
+    // Normales lisses, pas de flatShading : ce dernier calcule la normale à l'écran, et sur les minuscules
+    // triangles du centre, vus d'en haut lors de la capture des reflets (main.js), il donne NaN,
+    // ce qui noircit tous les matériaux
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
   )
 }
 
