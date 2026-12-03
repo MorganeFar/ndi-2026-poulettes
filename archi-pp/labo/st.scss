@@ -18,13 +18,20 @@ body{
     padding: 0vw 2vw;
     background-color: #00061a;
     color: #ffffff;
-    // bordure néon bleue arrondie
     #title{
         H1, #time{
             text-shadow: 0px 0px 15px #38a2bf;
         }
+        #time{
+            span{
+                &:nth-child(2){
+                    color: #3BE8FF;
+                    text-shadow: 0px 0px 15px #38a2bf;
+                }
+            }
+        }
         margin: 2vh 0;
-        text-align: start
+        text-align: start;
     }
     #mc{
         display: flex;
@@ -33,7 +40,6 @@ body{
         justify-content: space-evenly;
         width: 100%;
 
-        // bordure des panneaux, comme dans le design
         #map, #menu{
             position: relative;
             background-color: rgba(8, 16, 30, 0.88);
@@ -51,20 +57,12 @@ body{
             background-position: center;
             background-repeat: no-repeat;
             background-size: cover;
-            // espacement des pods comme dans le design :
-            // 3 en haut, 2 décalés d'un demi-pod en dessous.
-            // #map sert de référence de taille pour les pods (unités cqw / cqh)
             container-type: size;
             display: grid;
-            // 6 colonnes égales qui se partagent toute la largeur de #map :
-            // chaque pod en occupe 2, impossible de dépasser sur les côtés
             grid-template-columns: repeat(6, minmax(0, 1fr));
             align-content: space-evenly;
 
-            // conteneur d'un pod : bandeau titre / état au-dessus, puis le pod
             .pod-container{
-                // largeur = 27% de la largeur de #map (3 pods par rangée)
-                // ou 38% de sa hauteur (2 rangées + bandeaux), la plus petite des deux
                 width: min(27cqw, 38cqh);
                 display: flex;
                 flex-direction: column;
@@ -74,10 +72,15 @@ body{
 
                 &:nth-child(1){
                     width: 10vw;
+
+                    // bandeau du pod Alpha plus large que le pod (texte en entier),
+                    // centré au-dessus du pod
+                    .pod-label{
+                        width: max-content;
+                        align-self: center;
+                    }
                 }
 
-                // tailles légèrement différentes (pod 1 inchangé),
-                // jamais plus grand que la taille de base pour ne pas dépasser
                 &:nth-child(2){
                     width: calc(min(27cqw, 38cqh) * 0.92);
                 }
@@ -85,7 +88,6 @@ body{
                     width: calc(min(27cqw, 38cqh) * 0.85);
                 }
 
-                // 4e pod : la 2e rangée commence à la 2e colonne
                 &:nth-child(4){
                     grid-column: 2 / span 2;
                     width: calc(min(27cqw, 38cqh) * 0.96);
@@ -95,7 +97,6 @@ body{
                 }
             }
 
-            // bandeau titre / état (comme dans le design)
             .pod-label{
                 display: flex;
                 justify-content: space-between;
@@ -144,9 +145,24 @@ body{
                 pointer-events: none;
                 background: url(media/texture-sol-pod.svg);
                 background-position: center;
-                background-size: cover;
+                background-size: 100rem;
                 background-repeat: no-repeat;
                 aspect-ratio: 1 / 1;
+                // repère pour placer les salles, découpées par la paroi circulaire
+                position: relative;
+                overflow: hidden;
+                // les tailles de texte des salles suivent la taille du pod (cqw = % du pod)
+                container-type: inline-size;
+
+                // lueur intérieure de la paroi, par-dessus les salles
+                &::after{
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    border-radius: 50%;
+                    box-shadow: inset 0 0 18px rgba(59, 232, 255, 0.25);
+                    pointer-events: none;
+                }
 
                 // pod en brèche : contour rouge qui clignote
                 &.pod-breach{
@@ -155,6 +171,69 @@ body{
                     animation: breach 0.9s ease-in-out infinite;
                 }
             }
+            // salles (comme dans le design) : positions en % du pod,
+            // le cercle du pod coupe ce qui dépasse
+            .room{
+                position: absolute;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 0.8cqw;
+                text-align: center;
+                color: #E6EAF0;
+                border: 1px solid rgba(59, 232, 255, 0.3);
+                background-color: #0B1524;
+                background-image:
+                    linear-gradient(rgba(59, 232, 255, 0.09) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(59, 232, 255, 0.09) 1px, transparent 1px),
+                    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px);
+                background-size: 7cqw 7cqw, 7cqw 7cqw, auto;
+
+                .room-name{
+                    font-size: 4.2cqw;
+                    font-weight: 700;
+                    line-height: 1.1;
+                }
+                .room-status{
+                    font-size: 4.2cqw;
+                    font-weight: 600;
+                    color: #9AA4B2;
+                }
+
+                // 2 grandes salles en haut
+                &.room-a, &.room-b{
+                    top: 0;
+                    width: 48.5%;
+                    height: 57.7%;
+                    .room-name{ font-size: 5cqw; }
+                }
+                // texte décalé vers le centre du pod (les coins extérieurs sont coupés)
+                &.room-a{ left: 0; padding: 12cqw 0 0 10cqw; }
+                &.room-b{ left: 51.5%; padding: 12cqw 10cqw 0 0; }
+
+                // 3 petites salles en bas
+                &.room-sas, &.room-garde, &.room-tech{
+                    top: 60.8%;
+                    height: 39.2%;
+                    // texte en haut de la salle : le bas est coupé par le cercle
+                    justify-content: flex-start;
+                    padding-top: 9cqw;
+                }
+                // salle unique qui occupe tout le pod (pod Alpha : accueil)
+                &.room-full{
+                    inset: 0;
+                    border: none;
+                    .room-name{ font-size: 9cqw; }
+                    .room-status{ font-size: 6cqw; }
+                }
+
+                &.room-sas{ left: 0; width: 33.1%; padding-left: 8cqw; }
+                &.room-garde{ left: 36.2%; width: 27.7%; }
+                &.room-tech{ left: 66.9%; width: 33.1%; padding-right: 8cqw; }
+            }
+
             @keyframes breach{
                 0%, 100%{ border-color: #FF5A5F; }
                 50%{ border-color: #5A2228; }
