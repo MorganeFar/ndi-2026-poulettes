@@ -2,23 +2,24 @@
   "pods": [
     {
       "pod_id": 0,
-      "pod_name": "2006/2016",
+      "pod_name": "sommet de l'humanitée",
+      "pod_short_name":"sommet",
       "salles": [
         {
           "nom_salle": "Salle 1",
           "contenu": [
             {
-              "nom_euvre": "iPhone",
+              "nom_oeuvre": "iPhone",
               "visuel": "path",
               "description": ""
             },
             {
-              "nom_euvre": "Réseaux sociaux",
+              "nom_oeuvre": "Réseaux sociaux",
               "visuel": "path",
               "description": ""
             },
             {
-              "nom_euvre": "Statue d'idole (jouet pour enfant)",
+              "nom_oeuvre": "Statue d'idole (jouet pour enfant)",
               "visuel": "path",
               "description": "Plusieurs de ce type de figurines ont été retrouvées dans les foyers. Nos experts pensent qu'elles étaient utilisées pour des rituels religieux."
             }
@@ -33,12 +34,13 @@
     {
       "pod_id": 1,
       "pod_name": "2016/2026",
+      "pod_short_name":"selection",
       "salles": [
         {
           "nom_salle": "Salle 1",
           "contenu": [
             {
-              "nom_euvre": "La grande maladie",
+              "nom_oeuvre": "La grande maladie",
               "visuel": "path",
               "description": "En l'an 2019, une souche de coronavirus s'échappa d'un laboratoire, résultant en une épidémie mondiale. Malgré plusieurs écrits témoignant de l'inexistence d'une telle maladie, une souche est confinée dans ce bocal."
             }
@@ -48,12 +50,12 @@
           "nom_salle": "Salle 2",
           "contenu": [
             {
-              "nom_euvre": "Rite religieux",
+              "nom_oeuvre": "Rite religieux",
               "visuel": "path",
               "description": "En l'an 2024, une religion est née. Ses participants se dévouaient à l'Aura. Ladite religion fut à son apogée en l'an 2027, à l'aide des grandes guerres d'Aura."
             },
             {
-              "nom_euvre": "Avènement de l'IA",
+              "nom_oeuvre": "Avènement de l'IA",
               "visuel": "path",
               "description": "Comme tout le monde était sur Internet et postait ses opinions horribles sur tout, il y avait dorénavant une masse immense de données pour entraîner des intelligences artificielles."
             }
@@ -64,6 +66,7 @@
     {
       "pod_id": 2,
       "pod_name": "2026/2036",
+      "pod_short_name":"froid",
       "salles": [
         {
           "nom_salle": "Salle 1",
@@ -78,12 +81,13 @@
     {
       "pod_id": 3,
       "pod_name": "2036/2046",
+      "pod_short_name":"ia-pu",
       "salles": [
         {
           "nom_salle": "Salle 1",
           "contenu": [
             {
-              "nom_euvre": "Dernier vestige artistique",
+              "nom_oeuvre": "Dernier vestige artistique",
               "visuel": "path",
               "description": "En raison de la destruction de la Terre, le seul artefact encore existant entre 2036 et 2040 (date de la migration vers la Lune) est ce morceau de chewing-gum mâché, retrouvé sur un morceau de trottoir brisé."
             }
