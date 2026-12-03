@@ -10,7 +10,7 @@ function formatHeure(date) {
     const hh = deuxChiffres(date.getHours());
     const mm = deuxChiffres(date.getMinutes());
     const ss = deuxChiffres(date.getSeconds());
-    return `${hh}:${mm}:${ss} mode : sureveillance`;
+    return `${hh}:${mm}:${ss}`;
 }
 
 function majHeure() {
