@@ -1,52 +1,50 @@
 // Pod — tout ce dossier t'appartient, rien en dehors.
 // Imports autorisés : three, three/addons/…, ../../commun/sdk.js, ../../commun/fps.js, ../../commun/vue-dessus.js
 // Un pod a au plus 2 pièces, et chaque pièce expose 3 à 4 œuvres.
+//
+// Le pod est un grand module lunaire sous verrière (module.js) : 2 pièces, un sas visitable
+// et une partie technique fermée. Dehors : le sol lunaire et le rover (exterieur.js) ; au-dessus,
+// les étoiles et la Terre (ciel.js).
 
 import * as THREE from 'three'
 import { pret, surEntree, surSortie, stockage, vueDuDessus } from '../../commun/sdk.js'
 import { creerFps } from '../../commun/fps.js'
 import { cameraVueDuDessus } from '../../commun/vue-dessus.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { creerModule } from './module.js'
+import { creerCiel } from './ciel.js'
+import { creerExterieur } from './exterieur.js'
 import pod from './pod.json'
-
-// Ambiance des pièces : à changer librement
-const HAUTEUR = 3 // m
-const COTE = 8 // m, chaque pièce est un carré de COTE × COTE
-const PORTE = 1.6 // m, largeur de l'ouverture entre les deux pièces
-const PIECES = [
-  { x: -COTE / 2, murs: 0xd8d2c4, sol: 0x4a4038 },
-  { x: COTE / 2, murs: 0xc4cfd8, sol: 0x343c47 },
-]
 
 document.title = pod.titre
 document.querySelector('#titre').textContent = pod.titre
-// Vue du dessus (?vue=dessus, utilisée par le labo) : sans toit, sans FPS, sans interface
+// Vue du dessus (?vue=dessus, utilisée par le labo) : sans toit, sans dehors, sans FPS, sans interface
 document.documentElement.classList.toggle('vue-dessus', vueDuDessus)
 
 // Rendu
 const canvas = document.querySelector('#scene')
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: vueDuDessus })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+// Rendu des couleurs plus doux pour les zones très claires (sol lunaire, lampes)
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.1
+// Ombres du soleil (ciel.js), seulement pendant la visite
+renderer.shadowMap.enabled = !vueDuDessus
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
 const scene = new THREE.Scene()
 scene.background = vueDuDessus ? null : new THREE.Color(0x000000)
-const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 100)
-camera.position.set(PIECES[0].x, 1.6, COTE / 2 - 1)
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.1))
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 1200)
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.45))
 
-/** Un mur plein (boîte fine) centré en (x, y, z), orienté le long de x ou de z. */
-function mur({ longueur, hauteur = HAUTEUR, x, y = hauteur / 2, z, axe = 'x', couleur }) {
-  const geometrie =
-    axe === 'x'
-      ? new THREE.BoxGeometry(longueur, hauteur, 0.1)
-      : new THREE.BoxGeometry(0.1, hauteur, longueur)
-  const maillage = new THREE.Mesh(
-    geometrie,
-    new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.9 }),
-  )
-  maillage.position.set(x, y, z)
-  scene.add(maillage)
-  return maillage
-}
+// Le module : murs, verrière, cloisons, portes, sas, décor technique
+const module = creerModule(scene, renderer)
+camera.position.copy(module.depart)
+
+// Le ciel et le dehors n'existent pas en vue du dessus : la caméra du dessus se cadre sur toute la scène
+const ciel = vueDuDessus ? null : creerCiel()
+if (ciel) scene.add(ciel.groupe)
+if (!vueDuDessus) scene.add(creerExterieur().groupe)
 
 // Les œuvres : chacune se souvient de sa couleur (stockage du SDK)
 const formes = [
@@ -55,7 +53,6 @@ const formes = [
   () => new THREE.ConeGeometry(0.3, 0.6, 32),
 ]
 const oeuvres = []
-const plafonds = []
 
 function creerOeuvre(numero, x, z, forme) {
   const socle = new THREE.Mesh(
@@ -68,66 +65,36 @@ function creerOeuvre(numero, x, z, forme) {
     new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
   )
   oeuvre.position.set(x, 1.4, z)
+  for (const objet of [socle, oeuvre]) objet.castShadow = objet.receiveShadow = true
   scene.add(socle, oeuvre)
-  oeuvres.push({ numero, maillage: oeuvre })
+  oeuvres.push({ numero, maillage: oeuvre, socle })
   return oeuvre
 }
 
-function creerPiece({ x, murs, sol }, indice) {
-  const plancher = new THREE.Mesh(
-    new THREE.PlaneGeometry(COTE, COTE),
-    new THREE.MeshStandardMaterial({ color: sol, roughness: 0.7 }),
-  )
-  plancher.rotation.x = -Math.PI / 2
-  plancher.position.set(x, 0, 0)
-  const plafond = new THREE.Mesh(
-    new THREE.PlaneGeometry(COTE, COTE),
-    new THREE.MeshStandardMaterial({ color: murs, roughness: 1 }),
-  )
-  plafond.rotation.x = Math.PI / 2
-  plafond.position.set(x, HAUTEUR, 0)
-  scene.add(plancher, plafond)
-  plafonds.push(plafond)
+module.oeuvres.forEach((piece, indice) =>
+  piece.forEach(({ x, z }, i) => creerOeuvre(indice * 3 + i + 1, x, z, formes[i])),
+)
 
-  // Murs du fond, de l'entrée et extérieur (le mur mitoyen est construit à part)
-  mur({ longueur: COTE, x, z: -COTE / 2, couleur: murs })
-  mur({ longueur: COTE, x, z: COTE / 2, couleur: murs })
-  mur({ longueur: COTE, x: x + Math.sign(x) * (COTE / 2), z: 0, axe: 'z', couleur: murs })
-
-  const lampe = new THREE.PointLight(0xfff1dd, 5, 0, 1.5)
-  lampe.position.set(x, HAUTEUR - 0.5, 0)
-  scene.add(lampe)
-
-  // 3 œuvres le long du mur du fond
-  ;[-2.5, 0, 2.5].forEach((dx, i) =>
-    creerOeuvre(indice * 3 + i + 1, x + dx, -COTE / 2 + 1.5, formes[i]),
-  )
+// Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
+// capté une fois depuis le centre du module, module et œuvres cachés ; en vue du dessus, une pièce neutre.
+const pmrem = new THREE.PMREMGenerator(renderer)
+if (vueDuDessus) {
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.6
+} else {
+  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle }) => [maillage, socle])]
+  for (const objet of caches) objet.visible = false
+  scene.environment = pmrem.fromScene(scene, 0.02, 0.1, 1200, { position: new THREE.Vector3(0, 2, 0) }).texture
+  for (const objet of caches) objet.visible = true
 }
-
-PIECES.forEach(creerPiece)
-
-// Mur mitoyen (x = 0) avec une ouverture au centre
-const longueurPan = (COTE - PORTE) / 2
-mur({ longueur: longueurPan, x: 0, z: -(PORTE + longueurPan) / 2, axe: 'z', couleur: 0xbcbcbc })
-mur({ longueur: longueurPan, x: 0, z: (PORTE + longueurPan) / 2, axe: 'z', couleur: 0xbcbcbc })
-// Le linteau au-dessus de la porte compte comme le toit : masqué en vue du dessus
-plafonds.push(mur({ longueur: PORTE, hauteur: 0.8, x: 0, y: HAUTEUR - 0.4, z: 0, axe: 'z', couleur: 0xbcbcbc }))
+pmrem.dispose()
 
 // Vue du dessus : on retire le toit et on regarde d'en haut
-if (vueDuDessus) for (const plafond of plafonds) plafond.visible = false
+if (vueDuDessus) for (const element of module.toit) element.visible = false
 let cameraRendu = camera
 
-// Vue FPS commune : on marche dans la pièce 1, la porte et la pièce 2
-const marge = 0.4
-const fps = vueDuDessus ? null : creerFps({
-  camera,
-  canvas,
-  limites: [
-    { minX: -COTE + marge, maxX: -marge, minZ: -COTE / 2 + marge, maxZ: COTE / 2 - marge },
-    { minX: -1, maxX: 1, minZ: -PORTE / 2 + 0.3, maxZ: PORTE / 2 - 0.3 },
-    { minX: marge, maxX: COTE - marge, minZ: -COTE / 2 + marge, maxZ: COTE / 2 - marge },
-  ],
-})
+// Vue FPS commune : on marche dans les 2 pièces, le sas et le porche
+const fps = vueDuDessus ? null : creerFps({ camera, canvas, limites: module.limites })
 for (const { numero, maillage } of oeuvres) {
   fps?.rendreInteractif(
     maillage,
@@ -155,6 +122,7 @@ function boucle(t) {
   const dt = derniere ? (t - derniere) / 1000 : 0
   derniere = t
   for (const { maillage } of oeuvres) maillage.rotation.y += dt * 0.5
+  ciel?.mettreAJour(dt)
   fps?.mettreAJour(dt)
   renderer.render(scene, cameraRendu)
 }
