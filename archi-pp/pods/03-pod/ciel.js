@@ -3,6 +3,7 @@
 // la caméra du dessus se cadre sur toute la scène.
 
 import * as THREE from 'three'
+import { fbm } from './bruit.js'
 
 const DISTANCE_ETOILES = 400 // m, la caméra doit voir au moins jusque-là
 const NOMBRE_ETOILES = 2500
@@ -10,8 +11,9 @@ const RAYON_TERRE = 22
 const DISTANCE_TERRE = 160
 const HAUTEUR_TERRE = THREE.MathUtils.degToRad(52) // au-dessus de l'horizon
 const AZIMUT_TERRE = 0.4 // rad, depuis −z (le fond du pod) vers +x
-// D'où vient la lumière du soleil : de côté, pour que la Terre montre une phase
-const DIRECTION_SOLEIL = new THREE.Vector3(-1, 0.1, -0.25).normalize()
+// D'où vient la lumière du soleil : de côté, pour que la Terre montre une phase,
+// et assez haut pour éclairer le sol lunaire (exterieur.js) en rasant
+export const DIRECTION_SOLEIL = new THREE.Vector3(-1, 0.45, -0.35).normalize()
 
 export function creerCiel() {
   const groupe = new THREE.Group()
@@ -175,37 +177,3 @@ function versTexture(image) {
   return texture
 }
 
-function hasard(x, y, z) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-function bruit(x, y, z) {
-  const xi = Math.floor(x)
-  const yi = Math.floor(y)
-  const zi = Math.floor(z)
-  const lisse = (t) => t * t * (3 - 2 * t)
-  const fx = lisse(x - xi)
-  const fy = lisse(y - yi)
-  const fz = lisse(z - zi)
-  const m = THREE.MathUtils.lerp
-  const coin = (dx, dy, dz) => hasard(xi + dx, yi + dy, zi + dz)
-  return m(
-    m(m(coin(0, 0, 0), coin(1, 0, 0), fx), m(coin(0, 1, 0), coin(1, 1, 0), fx), fy),
-    m(m(coin(0, 0, 1), coin(1, 0, 1), fx), m(coin(0, 1, 1), coin(1, 1, 1), fx), fy),
-    fz,
-  )
-}
-
-function fbm(x, y, z) {
-  let somme = 0
-  let amplitude = 0.5
-  let frequence = 1
-  for (let octave = 0; octave < 5; octave++) {
-    somme += amplitude * bruit(x * frequence, y * frequence, z * frequence)
-    frequence *= 2
-    amplitude *= 0.5
-  }
-  return somme / 0.96875 // ramené entre 0 et 1
-}
