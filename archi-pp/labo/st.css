@@ -1,0 +1,148 @@
+@import url("https://fonts.googleapis.com/css2?family=Electrolize&family=JetBrains+Mono:wght@500&family=Orbitron:wght@700&family=MedievalSharp&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
+* {
+  font-family: "Electrolize";
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: #00061a;
+}
+
+#main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 96vw;
+  height: 100vh;
+  padding: 0vw 2vw;
+  background-color: #00061a;
+  color: #ffffff;
+}
+#main #title H1, #main #title #time {
+  text-shadow: 0px 0px 15px #38a2bf;
+}
+#main #title {
+  margin: 2vh 0;
+  text-align: start;
+}
+#main #mc {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 100%;
+}
+#main #mc #map, #main #mc #menu {
+  position: relative;
+  background-color: rgba(8, 16, 30, 0.88);
+  border: 1px solid rgba(59, 232, 255, 0.28);
+  border-radius: 0;
+  box-shadow: inset 0 0 32px rgba(59, 232, 255, 0.06);
+  padding: 16px;
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+  height: 80vh;
+}
+#main #mc #map {
+  width: 70vw;
+  background-image: url(media/texture-lune.jpg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: space-evenly;
+}
+#main #mc #map .pod-container {
+  width: min(27cqw, 38cqh);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  grid-column: span 2;
+  justify-self: center;
+}
+#main #mc #map .pod-container:nth-child(1) {
+  width: 10vw;
+}
+#main #mc #map .pod-container:nth-child(2) {
+  width: calc(min(27cqw, 38cqh) * 0.92);
+}
+#main #mc #map .pod-container:nth-child(3) {
+  width: calc(min(27cqw, 38cqh) * 0.85);
+}
+#main #mc #map .pod-container:nth-child(4) {
+  grid-column: 2/span 2;
+  width: calc(min(27cqw, 38cqh) * 0.96);
+}
+#main #mc #map .pod-container:nth-child(5) {
+  width: calc(min(27cqw, 38cqh) * 0.88);
+}
+#main #mc #map .pod-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 8px;
+  background: rgba(4, 7, 13, 0.78);
+  border-left: 2px solid #3BE8FF;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+#main #mc #map .pod-label .pod-info {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#main #mc #map .pod-label .pod-name {
+  font-family: "Orbitron", sans-serif;
+  letter-spacing: 0.1em;
+  color: #DFF9FF;
+}
+#main #mc #map .pod-label .pod-theme {
+  color: #9AA4B2;
+}
+#main #mc #map .pod-label .pod-state {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 500;
+  color: #7FE5B0;
+}
+#main #mc #map .pod-label .pod-state.fuite {
+  color: #FF9497;
+}
+#main #mc #map .pod {
+  width: 100%;
+  box-sizing: border-box;
+  border: 3px solid #3BE8FF;
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgba(59, 232, 255, 0.35), inset 0 0 18px rgba(59, 232, 255, 0.25);
+  pointer-events: none;
+  background: url(media/texture-sol-pod.svg);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  aspect-ratio: 1/1;
+}
+#main #mc #map .pod.pod-breach {
+  border-color: #FF5A5F;
+  box-shadow: 0 0 22px rgba(255, 90, 95, 0.55), inset 0 0 18px rgba(255, 90, 95, 0.35);
+  animation: breach 0.9s ease-in-out infinite;
+}
+@keyframes breach {
+  0%, 100% {
+    border-color: #FF5A5F;
+  }
+  50% {
+    border-color: #5A2228;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main #mc #map .pod.pod-breach {
+    animation: none;
+  }
+}
+#main #mc #menu {
+  width: 20vw;
+}/*# sourceMappingURL=st.css.map */
