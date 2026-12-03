@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Musée des réussites de l'humanité · 2006–2046</title>
+  </head>
+  <body>
+    <!-- Partie commune : destination courante (iframe), vol de navette, panneau de la navette -->
+    <div id="destination"></div>
+    <canvas id="navette"></canvas>
+    <div id="trajet" hidden></div>
+    <nav id="panneau" aria-label="Navette">
+      <header>
+        <strong>Musée des réussites de l'humanité</strong>
+        <span>2006 – 2046 · Base lunaire</span>
+      </header>
+      <div id="indicateur" aria-live="polite">—</div>
+      <div id="boutons"></div>
+    </nav>
+    <script type="module" src="./commun/musee.js"></script>
+  </body>
+</html>
