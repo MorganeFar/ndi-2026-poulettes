@@ -1,6 +1,20 @@
 # Modèle de pod
 
-Pod vide en vue FPS. Il a deux pièces reliées par une ouverture, et 3 œuvres d'exemple par pièce : appuie sur E en en visant une pour changer sa couleur, qui est gardée grâce à `stockage`.
+Pod vide en vue FPS, à l'intérieur d'un grand module lunaire rond, sous une verrière posée sur un muret bas : on voit dehors le sol lunaire et le rover, et au-dessus les étoiles et la Terre.
+
+Le module contient 2 pièces d'exposition (en haut sur le plan), reliées par une ouverture orange, et une partie technique : le sas, où l'on entre depuis la pièce 1 pour aller jusqu'à la porte vitrée qui donne dehors, puis la garde et le support vie, derrière des portes fermées (décor).
+
+Chaque pièce a 3 œuvres d'exemple : appuie sur E en en visant une pour changer sa couleur, qui est gardée grâce à `stockage`.
+
+Les fichiers :
+- `main.js` : rendu, œuvres, vue FPS, boucle et cycle de vie ;
+- `module.js` : le module (muret, verrière, cloisons, portes, sas, décor technique), les emplacements des œuvres et les zones de marche (`limites`, en bandes, car les pièces sont rondes) ;
+- `exterieur.js` : le sol lunaire, ses cratères et ses rochers, et le rover ;
+- `ciel.js` : les étoiles, la Terre et le soleil ;
+- `textures.js` : les matières du module (panneaux, isolant, dalles, tôle, métal brossé, bandes de danger), générées dans le code ;
+- `bruit.js` : le bruit procédural utilisé par la Terre et le sol.
+
+Le métal et la verrière reflètent le paysage lunaire (capté une fois au chargement), et le soleil projette des ombres. Tout est généré dans le code, sans asset. En vue du dessus, la verrière, les linteaux et le toit du porche sont masqués, et ni le ciel ni l'extérieur ne sont créés.
 
 Un pod a au plus 2 pièces, et chaque pièce expose 3 à 4 œuvres.
 
