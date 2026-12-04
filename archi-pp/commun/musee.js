@@ -23,7 +23,7 @@ let resoudrePret = null
 const boutons = new Map()
 for (const cible of destinations) {
   const bouton = document.createElement('button')
-  bouton.textContent = cible.id === 'labo' ? 'Labo' : cible.numero
+  bouton.textContent = cible.id === 'labo' ? 'Admin' : cible.numero
   bouton.title = cible.titre
   bouton.addEventListener('click', () => allerA(cible))
   boutonsRover.append(bouton)

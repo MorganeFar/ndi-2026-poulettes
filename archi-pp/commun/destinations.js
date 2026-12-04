@@ -39,7 +39,7 @@ const pods = Object.entries(manifestesPods)
 const labo = Object.values(manifesteLabo).map((brut) => ({
   id: 'labo',
   numero: 'labo',
-  titre: titreDe(brut, 'Labo'),
+  titre: titreDe(brut, 'Admin'),
   url: './labo/index.html',
 }))
 
