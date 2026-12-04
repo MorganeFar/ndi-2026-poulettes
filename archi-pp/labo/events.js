@@ -10,19 +10,20 @@
 //   - Enfumer : l'équipe présente est ralentie (elle n'agit qu'une fois sur FUMEE_RALENTISSEMENT)
 //   - Envoyer les gardes : l'équipe présente est arrêtée, ses œuvres sont récupérées
 //
+// Module : importe ce qu'il utilise de index.js.
 import {
     journal, PODS_IDS, nomPodAffiche, salleDuPod, clesSallesDuPod, etatsSalles,
     salleEnfumee, rafraichirFumee, etatsPortes, sallesDePorte, portesDeSalle,
     etatPorte, afficherPorte,
 } from "./index.js";
 
-const INTRUSION_PAS_MS = 6000;          // les équipes agissent toutes les 6 s
+const INTRUSION_PAS_MS = 8000;          // les équipes agissent toutes les 8 s
 const INTRUSION_MAX_EQUIPES = 2;        // jusqu'à 2 équipes en même temps
-const INTRUSION_PROBA_ARRIVEE = 0.12;   // chance qu'une équipe arrive à chaque pas (s'il reste de la place)
-const INTRUSION_PROBA_VOL = 0.6;        // chance de voler une œuvre présente à chaque pas
+const INTRUSION_PROBA_ARRIVEE = 0.07;   // chance qu'une équipe arrive à chaque pas (s'il reste de la place) : ~1 toutes les 2 min
+const INTRUSION_PROBA_VOL = 0.5;        // chance de voler une œuvre présente à chaque pas
 const INTRUSION_BUTIN_MAX = 6;          // œuvres volées avant de chercher à s'enfuir
 const INTRUSION_PAS_MAX = 25;           // pas dans un même pod ; au-delà, l'équipe s'enfuit même sans butin complet
-const INTRUSION_PROBA_AUTRE_POD = 0.6;  // pod dévalisé : chance d'aller voler le pod voisin (sinon fuite)
+const INTRUSION_PROBA_AUTRE_POD = 0.4;  // pod dévalisé : chance d'aller voler le pod voisin (sinon fuite)
 
 // pods voisins (disposition de la carte : Alpha Bêta Gamma en haut, Delta Epsilon en bas)
 const PODS_VOISINS = {
@@ -226,6 +227,7 @@ function passer(eq, v) {
         etatsPortes.get(v.porte).ouverte = true;
         afficherPorte(v.porte);
         journal("warn", `Porte ${v.porte.dataset.label} forcée`, eq.salle);
+        rafraichirFumee();   // porte ouverte : la fumée peut passer
     }
     const avant = eq.salle;
     eq.salle = v.salle;
@@ -486,3 +488,16 @@ function reprendreFuites() {
     fuites_auto = true;
     journal("info", "Fuites aléatoires relancées", null);
 }
+
+// fin de partie (pod détruit, index.js) : plus d'intrusions ni de fuites aléatoires
+document.addEventListener("labo:fin-de-partie", () => {
+    intrusion_auto = false;
+    fuites_auto = false;
+    annulerCompteARebours();
+});
+
+// commandes de test utilisables dans la console du navigateur (le code est en modules)
+Object.assign(window, {
+    lancerIntrusion, arreterIntrusion, reprendreIntrusion,
+    lancerFuite, arreterFuites, reprendreFuites,
+});
