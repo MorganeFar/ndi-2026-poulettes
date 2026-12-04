@@ -7,13 +7,14 @@
 // les étoiles et la Terre (ciel.js).
 
 import * as THREE from 'three'
-import { pret, surEntree, surSortie, stockage, vueDuDessus } from '../../commun/sdk.js'
+import { pret, surEntree, surSortie, vueDuDessus } from '../../commun/sdk.js'
 import { creerFps } from '../../commun/fps.js'
 import { cameraVueDuDessus } from '../../commun/vue-dessus.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { creerModule } from './module.js'
 import { creerCiel } from './ciel.js'
 import { creerExterieur } from './exterieur.js'
+import { creerPodium } from './podium.js'
 import pod from './pod.json'
 
 document.title = pod.titre
@@ -46,43 +47,19 @@ const ciel = vueDuDessus ? null : creerCiel()
 if (ciel) scene.add(ciel.groupe)
 if (!vueDuDessus) scene.add(creerExterieur().groupe)
 
-// Les œuvres : chacune se souvient de sa couleur (stockage du SDK)
-const formes = [
-  () => new THREE.BoxGeometry(0.5, 0.5, 0.5),
-  () => new THREE.SphereGeometry(0.32, 32, 16),
-  () => new THREE.ConeGeometry(0.3, 0.6, 32),
-]
-const oeuvres = []
-
-function creerOeuvre(numero, x, z, forme) {
-  const socle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.4, 1, 32),
-    new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 }),
-  )
-  socle.position.set(x, 0.5, z)
-  const oeuvre = new THREE.Mesh(
-    forme(),
-    new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
-  )
-  oeuvre.position.set(x, 1.4, z)
-  for (const objet of [socle, oeuvre]) objet.castShadow = objet.receiveShadow = true
-  scene.add(socle, oeuvre)
-  oeuvres.push({ numero, maillage: oeuvre, socle })
-  return oeuvre
-}
-
-module.oeuvres.forEach((piece, indice) =>
-  piece.forEach(({ x, z }, i) => creerOeuvre(indice * 3 + i + 1, x, z, formes[i])),
-)
+// Le podium 2026, au centre de la pièce 1, face à l'entrée ; la grosse poule blanche sur la 1re marche
+const podium = creerPodium()
+podium.groupe.position.set(-3.4, 0, -3.6)
+scene.add(podium.groupe)
 
 // Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
-// capté une fois depuis le centre du module, module et œuvres cachés ; en vue du dessus, une pièce neutre.
+// capté une fois depuis le centre du module, module et podium cachés ; en vue du dessus, une pièce neutre.
 const pmrem = new THREE.PMREMGenerator(renderer)
 if (vueDuDessus) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.6
 } else {
-  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle }) => [maillage, socle])]
+  const caches = [module.groupe, podium.groupe]
   for (const objet of caches) objet.visible = false
   scene.environment = pmrem.fromScene(scene, 0.02, 0.1, 1200, { position: new THREE.Vector3(0, 2, 0) }).texture
   for (const objet of caches) objet.visible = true
@@ -95,17 +72,7 @@ let cameraRendu = camera
 
 // Vue FPS commune : on marche dans les 2 pièces, le sas et le porche
 const fps = vueDuDessus ? null : creerFps({ camera, canvas, limites: module.limites })
-for (const { numero, maillage } of oeuvres) {
-  fps?.rendreInteractif(
-    maillage,
-    () => {
-      const couleur = Math.floor(Math.random() * 0xffffff)
-      maillage.material.color.setHex(couleur)
-      stockage.ecrire(`oeuvre-${numero}`, couleur)
-    },
-    `changer la couleur de l'œuvre ${numero}`,
-  )
-}
+fps?.rendreInteractif(podium.poule, podium.sauter, 'faire sauter la poule')
 
 function redimensionner() {
   renderer.setSize(innerWidth, innerHeight, false)
@@ -121,7 +88,7 @@ let derniere = 0
 function boucle(t) {
   const dt = derniere ? (t - derniere) / 1000 : 0
   derniere = t
-  for (const { maillage } of oeuvres) maillage.rotation.y += dt * 0.5
+  podium.mettreAJour(dt)
   ciel?.mettreAJour(dt)
   fps?.mettreAJour(dt)
   renderer.render(scene, cameraRendu)
