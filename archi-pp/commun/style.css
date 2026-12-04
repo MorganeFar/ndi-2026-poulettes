@@ -100,9 +100,29 @@ body {
   margin-right: 8px;
 }
 
-#livre-dor small {
+#livre-dor .copier-curl {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
   opacity: 0.6;
   font: 11px ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#livre-dor .copier-curl:hover,
+#livre-dor .copier-curl:focus-visible,
+#livre-dor .copier-curl.copie {
+  opacity: 1;
+}
+
+#livre-dor .copier-curl.copie {
+  color: #7fe5b0;
 }
 
 /* Panneau du rover */
