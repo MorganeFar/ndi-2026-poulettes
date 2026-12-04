@@ -60,3 +60,7 @@ Les deux côtés s'échangent des `postMessage` sur la même origine, au format 
 ## Build
 
 La partie commune, chaque pod et le labo sont construits séparément. Si l'un d'eux échoue, il est remplacé par une page « 🚧 En travaux » et les autres partent quand même. Le résumé `✓`/`✗` s'affiche à la fin. Avant de pousser, vérifie que ta destination a son `✓`.
+
+## Textures
+
+Les textures photographiées viennent de [Poly Haven](https://polyhaven.com) (CC0, pas d'attribution exigée). Elles sont rangées avec le code qui les utilise, jamais dans `public/` : `commun/matieres/` pour le trajet du rover, `pods/_modele/matieres/` pour le modèle de pod. Chaque dossier `<id>/` garde un `manifest.json` avec la source de la texture. Pour en chercher et en télécharger d'autres, utilise le skill `polyhaven-textures` (`.claude/skills/`) en passant `--out=<dossier>/matieres`.
