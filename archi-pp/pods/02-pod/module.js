@@ -346,10 +346,10 @@ export function creerModule(scene, renderer) {
     toit,
     limites,
     depart: new THREE.Vector3(-3, 1.6, 0.2),
-    // 3 œuvres par pièce, à l'écart des portes ; la pièce 2 est le miroir de la pièce 1
+    // 3 œuvres par pièce, à l'écart des portes ; le datacenter est seul au centre de la pièce 2
     oeuvres: [
       [{ x: -4.4, z: -3.9 }, { x: -2.0, z: -5.2 }, { x: -5.5, z: -0.9 }],
-      [{ x: 4.4, z: -3.9 }, { x: 2.0, z: -5.2 }, { x: 5.5, z: -0.9 }],
+      [{ x: 3.5, z: -3.0 }, { x: 2.0, z: -5.2 }, { x: 5.5, z: -0.9 }],
     ],
   }
 }
