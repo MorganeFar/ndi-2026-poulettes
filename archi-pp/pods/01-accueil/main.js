@@ -97,7 +97,29 @@ const oeuvres = []
 const ecriteaux = []
 const RAYON_PILIER = { haut: 0.4, bas: 0.45 } // m, le pilier s'évase vers le bas
 
-function creerOeuvre(numero, x, z, { construire, titre, description }) {
+/**
+ * Un spot de vitrine invisible au-dessus du pilier : il projette l'ombre de l'œuvre en lévitation sur le dessus
+ * du pilier. Il est décalé vers le centre de la pièce, puis tourné de 35°, pour que l'ombre tombe
+ * en biais, bien visible depuis l'entrée.
+ */
+function eclairerOeuvre(x, z, centrePiece) {
+  const decalage = new THREE.Vector3(centrePiece.x - x, 0, centrePiece.z - z)
+    .normalize()
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6)
+    .multiplyScalar(0.6)
+  const spot = new THREE.SpotLight(0xfff1dd, 20, 0, 0.25, 0.6, 1.5)
+  spot.position.set(x + decalage.x, 2.8, z + decalage.z)
+  spot.target.position.set(x, 1.2, z)
+  spot.castShadow = true
+  spot.shadow.mapSize.set(512, 512)
+  spot.shadow.camera.near = 1
+  spot.shadow.camera.far = 5
+  spot.shadow.bias = -0.0005
+  spot.shadow.normalBias = 0.01
+  scene.add(spot, spot.target)
+}
+
+function creerOeuvre(numero, x, z, centrePiece, { construire, titre, description }) {
   const socle = new THREE.Mesh(
     new THREE.CylinderGeometry(RAYON_PILIER.haut, RAYON_PILIER.bas, 1, 32),
     new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 }),
@@ -119,14 +141,17 @@ function creerOeuvre(numero, x, z, { construire, titre, description }) {
     description,
   })
   ecriteaux.push(ecriteau)
+  if (!vueDuDessus) eclairerOeuvre(x, z, centrePiece)
   oeuvres.push({ numero, maillage: oeuvre, socle, ecriteau, titre })
 }
 
-module.oeuvres.forEach((piece, indice) =>
+module.oeuvres.forEach((piece, indice) => {
+  // Centre de la pièce : la moyenne de ses trois emplacements
+  const centre = { x: piece.reduce((s, p) => s + p.x, 0) / piece.length, z: piece.reduce((s, p) => s + p.z, 0) / piece.length }
   piece.forEach(({ x, z }, i) =>
-    creerOeuvre(indice * 3 + i + 1, x, z, (indice === 0 ? OEUVRES_PIECE_1 : OEUVRES_PIECE_2)[i]),
-  ),
-)
+    creerOeuvre(indice * 3 + i + 1, x, z, centre, (indice === 0 ? OEUVRES_PIECE_1 : OEUVRES_PIECE_2)[i]),
+  )
+})
 
 // Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
 // capté une fois depuis le centre du module, module et œuvres cachés ; en vue du dessus, une pièce neutre.
