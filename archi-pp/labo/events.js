@@ -14,7 +14,7 @@
 import {
     journal, PODS_IDS, nomPodAffiche, salleDuPod, clesSallesDuPod, etatsSalles,
     salleEnfumee, rafraichirFumee, etatsPortes, sallesDePorte, portesDeSalle,
-    etatPorte, afficherPorte,
+    etatPorte, afficherPorte, simulationEnPause,
 } from "./index.js";
 
 const INTRUSION_PAS_MS = 8000;          // les équipes agissent toutes les 8 s
@@ -197,7 +197,12 @@ function forcer(eq, porte, suite) {
     journal("crit", `Effraction en cours — porte ${porte.dataset.label} (${FORCAGE_S} s)`, eq.salle);
     eq.forcage = {
         porte,
-        minuteur: setTimeout(() => {
+        minuteur: setTimeout(function finForcage() {
+            // pause : le forçage attend la reprise
+            if (simulationEnPause) {
+                eq.forcage.minuteur = setTimeout(finForcage, 250);
+                return;
+            }
             annulerForcage(eq);
             if (!equipes.includes(eq)) return;     // arrêtée entre-temps
             etatsPortes.get(porte).forcee = true;
@@ -343,6 +348,7 @@ function agir(eq) {
 // ---------- boucle ----------
 
 function pasIntrusion() {
+    if (simulationEnPause) return;   // pause : équipes figées, pas de nouvelle arrivée
     [...equipes].forEach(agir);
     if (intrusion_auto && equipes.length < INTRUSION_MAX_EQUIPES && Math.random() < INTRUSION_PROBA_ARRIVEE) {
         arrivee();
@@ -390,7 +396,12 @@ function secondesAvantIntrusion() {
 }
 
 function afficherStatutIntrusion() {
-    if (compteARebours.minuteur) {
+    if (simulationEnPause) {
+        statutIntrusion.textContent = compteARebours.minuteur
+            ? `En pause — intrusion dans ${secondesAvantIntrusion()} s à la reprise`
+            : "Simulation en pause";
+        statutIntrusion.className = "statut-attente";
+    } else if (compteARebours.minuteur) {
         statutIntrusion.textContent = `Intrusion dans ${secondesAvantIntrusion()} s`;
         statutIntrusion.className = "statut-attente";
     } else if (intrusion_auto) {
@@ -410,6 +421,11 @@ function annulerCompteARebours() {
 function demarrerCompteARebours() {
     compteARebours.fin = Date.now() + INTRUSION_DELAI_S * 1000;
     compteARebours.minuteur = setInterval(() => {
+        // pause : le compte à rebours est gelé (la fin recule d'autant), l'intrusion ne démarre pas
+        if (simulationEnPause) {
+            compteARebours.fin += 250;
+            return afficherStatutIntrusion();
+        }
         if (secondesAvantIntrusion() > 0) return afficherStatutIntrusion();
         annulerCompteARebours();
         intrusion_auto = true;
@@ -461,6 +477,7 @@ function sallesAvecVariable() {
 const SALLES_FUITES = sallesAvecVariable();
 
 function pasFuitesAleatoires() {
+    if (simulationEnPause) return;   // pause : pas de nouvelle fuite
     // apparition d'une nouvelle fuite
     const actives = SALLES_FUITES.filter(({ nom }) => window[nom]).length;
     if (fuites_auto && actives < FUITE_MAX && Math.random() < FUITE_PROBA) lancerFuite();
@@ -501,3 +518,6 @@ Object.assign(window, {
     lancerIntrusion, arreterIntrusion, reprendreIntrusion,
     lancerFuite, arreterFuites, reprendreFuites,
 });
+
+// pause / reprise : le statut de l'intrusion change tout de suite
+document.addEventListener("labo:pause", afficherStatutIntrusion);
