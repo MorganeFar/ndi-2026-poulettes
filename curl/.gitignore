@@ -1,0 +1,4 @@
+node_modules/
+generated/
+livre-dor.json
+livre-dor.json.tmp

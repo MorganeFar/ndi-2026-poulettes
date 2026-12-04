@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat, writeFile, rename } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import http from "node:http";
@@ -328,21 +328,147 @@ async function traiter(chemin, verbose, baseUrl) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Serveur HTTP                                                     */
+/* 7. Livre d'or : /api/livre-dor                                      */
+/* ------------------------------------------------------------------ */
+
+//   curl IP/api/livre-dor                                   -> liste encadrée
+//   curl --data-urlencode "message=Salut" IP/api/livre-dor  -> ajoute, puis liste à jour
+//   fetch avec "Accept: application/json" (le site)         -> liste en JSON
+
+const LIVRE_FICHIER = "./livre-dor.json";
+const LIVRE_MAX = 50;         // messages gardés
+const LIVRE_AFFICHE = 10;     // messages renvoyés
+const MESSAGE_MAX = 140;      // caractères par message
+const DELAI_ENTRE_MESSAGES = 10_000; // ms, par IP
+
+// Du plus récent au plus ancien : { date: ISO, message }
+let livre = [];
+try {
+    livre = JSON.parse(await readFile(LIVRE_FICHIER, "utf-8"));
+} catch {
+    livre = [];
+}
+
+const dernierMessageParIp = new Map();
+
+// Retire les couleurs ANSI et les caractères de contrôle, coupe à MESSAGE_MAX
+function nettoyerMessage(texte) {
+    return Array.from(
+        texte
+            .replace(/\x1B\[[0-9;?]*[A-Za-z]/g, "")
+            .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+    )
+        .slice(0, MESSAGE_MAX)
+        .join("");
+}
+
+function formaterDate(iso) {
+    return new Date(iso).toLocaleString("fr-FR", {
+        timeZone: "Europe/Paris",
+        dateStyle: "short",
+        timeStyle: "short"
+    });
+}
+
+function livreEnTexte(baseUrl) {
+    const aide = `Écrire : curl --data-urlencode "message=..." ${baseUrl}/api/livre-dor`;
+    if (livre.length === 0) return `Livre d'or\n\nAucun message pour l'instant.\n\n${aide}`;
+
+    const lignes = livre
+        .slice(0, LIVRE_AFFICHE)
+        .map((e) => `${formaterDate(e.date)}  ${e.message}`);
+    return `Livre d'or\n\n${lignes.join("\n")}\n\n${aide}`;
+}
+
+async function sauverLivre() {
+    await writeFile(LIVRE_FICHIER + ".tmp", JSON.stringify(livre, null, 2));
+    await rename(LIVRE_FICHIER + ".tmp", LIVRE_FICHIER);
+}
+
+function repondreTexte(res, code, texte) {
+    res.writeHead(code, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+    });
+    res.end(construireRetour(texte) + "\n");
+}
+
+async function livreDor(req, res, corps, baseUrl) {
+    if (req.method === "GET" || req.method === "HEAD") {
+        if ((req.headers.accept || "").includes("application/json")) {
+            res.writeHead(200, {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "no-store"
+            });
+            res.end(JSON.stringify(livre.slice(0, LIVRE_AFFICHE)));
+            return;
+        }
+        repondreTexte(res, 200, livreEnTexte(baseUrl));
+        return;
+    }
+
+    if (req.method !== "POST") {
+        repondreTexte(res, 405, "Méthode non autorisée (GET ou POST)");
+        return;
+    }
+
+    const message = nettoyerMessage(new URLSearchParams(corps).get("message") || "");
+    if (!message) {
+        repondreTexte(
+            res,
+            400,
+            `Message vide.\n\ncurl --data-urlencode "message=Bonjour !" ${baseUrl}/api/livre-dor`
+        );
+        return;
+    }
+
+    const ip = req.headers["x-real-ip"] || req.socket.remoteAddress;
+    const maintenant = Date.now();
+    const attente = DELAI_ENTRE_MESSAGES - (maintenant - (dernierMessageParIp.get(ip) || 0));
+    if (attente > 0) {
+        repondreTexte(res, 429, `Doucement ! Réessaie dans ${Math.ceil(attente / 1000)} s.`);
+        return;
+    }
+    dernierMessageParIp.set(ip, maintenant);
+
+    livre.unshift({ date: new Date(maintenant).toISOString(), message });
+    livre.length = Math.min(livre.length, LIVRE_MAX);
+    await sauverLivre();
+
+    repondreTexte(res, 201, `✔ Message ajouté\n\n${livreEnTexte(baseUrl)}`);
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Serveur HTTP                                                     */
 /* ------------------------------------------------------------------ */
 
 const PORT = Number(process.env.PORT) || 3000;
+const CORPS_MAX = 2048; // octets
 
 function demarrerServeur(port = PORT) {
     const serveur = http.createServer(async (req, res) => {
         try {
-            // Corps de la requête : curl -d "verbose=true"
+            // Corps de la requête : curl -d "verbose=true", --data-urlencode "message=..."
             let corps = "";
-            for await (const morceau of req) corps += morceau;
+            for await (const morceau of req) {
+                corps += morceau;
+                if (corps.length > CORPS_MAX) {
+                    repondreTexte(res, 413, "Requête trop longue");
+                    req.destroy();
+                    return;
+                }
+            }
             const verbose = new URLSearchParams(corps).get("verbose") === "true";
 
             const chemin = new URL(req.url, "http://localhost").pathname;
             const baseUrl = `http://${req.headers.host}`;
+
+            if (chemin === "/api/livre-dor" || chemin === "/api/livre-dor/") {
+                await livreDor(req, res, corps, baseUrl);
+                return;
+            }
 
             const { ok, texte } = await traiter(chemin, verbose, baseUrl);
 
