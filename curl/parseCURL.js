@@ -254,15 +254,26 @@ async function executer(elements, verbose, baseUrl) {
 /* 5. Construction du code ASCII retour                                */
 /* ------------------------------------------------------------------ */
 
-function construireRetour(texte) {
+function construireRetour(texte, largeurFixe = null) {
     texte = texte.replace(/\r/g, "").replace(/\t/g, "    ");
+
     const lignes = texte.trimEnd().split("\n");
-    const largeur = Math.max(...lignes.map((l) => l.length));
+
+    // Ignore ANSI color escape sequences when calculating width
+    const largeurVisible = (ligne) =>
+        ligne.replace(/\x1B\[[0-9;]*m/g, "").length;
+
+    const largeur = largeurFixe ??
+        Math.max(...lignes.map(largeurVisible));
+
     const bord = "+" + "-".repeat(largeur + 2) + "+";
 
     return [
         bord,
-        ...lignes.map((l) => `| ${l.padEnd(largeur)} |`),
+        ...lignes.map((ligne) => {
+            const longueur = largeurVisible(ligne);
+            return `| ${ligne}${" ".repeat(Math.max(0, largeur - longueur))} |`;
+        }),
         bord
     ].join("\n");
 }
@@ -284,7 +295,16 @@ async function traiter(chemin, verbose, baseUrl) {
     const elements = chemin.split("/").filter(Boolean).map(decoder);
 
     try {
-        return { ok: true, texte: construireRetour(await executer(elements, verbose, baseUrl)) };
+        const contenu = await executer(elements, verbose, baseUrl);
+            
+        // Artwork: fixed width of 80 columns
+        // Everything else: width calculated automatically
+        const largeurFixe = elements.length === 3 ? 80 : null;
+            
+        return {
+            ok: true,
+            texte: construireRetour(contenu, largeurFixe)
+        };
     } catch (error) {
         return { ok: false, texte: construireRetour("Erreur : " + error.message) };
     }
