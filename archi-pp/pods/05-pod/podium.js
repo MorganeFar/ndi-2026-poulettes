@@ -1,29 +1,28 @@
-// Le podium 2026 : trois marches (or, argent, bronze), et la grosse poule blanche sur la plus haute.
-// Vu de face (le visiteur regarde vers −z) :
+// Le podium NDI 2026 : trois marches (or, argent, bronze), la grosse poule blanche sur la plus haute,
+// Claude sur la 2e et Clawd sur la 3e. Vu de face (le visiteur regarde vers −z) :
 //
-//              [ 1 ]
-//        [ 2 ] 2026  [ 3 ]
+//                 [   1    ]
+//      [   2    ] NDI 2026 [   3    ]
 //
-// Les chiffres et « 2026 » sont peints sur la face avant de chaque marche (CanvasTexture).
+// Les chiffres et « NDI 2026 » sont peints sur la face avant de chaque marche (CanvasTexture).
 
 import * as THREE from 'three'
-import { creerPoule } from './objets.js'
+import { creerPoule, creerClaude, creerClawd } from './objets.js'
 
 const LARGEUR = 1 // m, par marche
 const PROFONDEUR = 1 // m
 const MARCHES = [
   // x : décalage depuis le centre du podium
   { place: 2, x: -LARGEUR, hauteur: 0.7, couleur: '#c4cad1', encre: '#4a5260' },
-  { place: 1, x: 0, hauteur: 1, couleur: '#d9b13b', encre: '#5c3f06', annee: '2026' },
+  { place: 1, x: 0, hauteur: 1, couleur: '#d9b13b', encre: '#5c3f06', legende: 'NDI 2026' },
   { place: 3, x: LARGEUR, hauteur: 0.45, couleur: '#b8743f', encre: '#4a2610' },
 ]
-const HAUTEUR_POULE = 1.3 // m
 
-// Saut de la poule quand on la touche : durée et hauteur
+// Saut d'un invité quand on le touche : durée (s) et hauteur (m)
 const SAUT = { duree: 0.9, hauteur: 0.6 }
 
-/** Face avant d'une marche : fond de la couleur de la marche, numéro, et éventuellement l'année. */
-function faceAvant({ place, hauteur, couleur, encre, annee }) {
+/** Face avant d'une marche : fond de la couleur de la marche, numéro, et éventuellement une légende. */
+function faceAvant({ place, hauteur, couleur, encre, legende }) {
   const pxParM = 256
   const canvas = document.createElement('canvas')
   canvas.width = LARGEUR * pxParM
@@ -41,13 +40,19 @@ function faceAvant({ place, hauteur, couleur, encre, annee }) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const milieu = canvas.width / 2
-  if (annee) {
-    ctx.font = `bold ${canvas.height * 0.36}px system-ui, sans-serif`
+  const police = (px) => `bold ${px}px system-ui, sans-serif`
+  if (legende) {
+    ctx.font = police(canvas.height * 0.36)
     ctx.fillText(String(place), milieu, canvas.height * 0.3)
-    ctx.font = `bold ${canvas.height * 0.3}px system-ui, sans-serif`
-    ctx.fillText(annee, milieu, canvas.height * 0.7)
+    // La légende remplit la largeur utile (liseré compris), sans dépasser 30 % de la hauteur
+    const largeurUtile = canvas.width - 44
+    let taille = canvas.height * 0.3
+    ctx.font = police(taille)
+    taille *= Math.min(1, largeurUtile / ctx.measureText(legende).width)
+    ctx.font = police(taille)
+    ctx.fillText(legende, milieu, canvas.height * 0.7)
   } else {
-    ctx.font = `bold ${Math.min(canvas.height * 0.6, 140)}px system-ui, sans-serif`
+    ctx.font = police(Math.min(canvas.height * 0.6, 140))
     ctx.fillText(String(place), milieu, canvas.height / 2)
   }
   const texture = new THREE.CanvasTexture(canvas)
@@ -57,8 +62,44 @@ function faceAvant({ place, hauteur, couleur, encre, annee }) {
 }
 
 /**
- * Construit le podium et sa poule, centrés en x = 0, z = 0, posés sur le sol, face vers +z.
- * @returns {{ groupe: THREE.Group, poule: THREE.Group, sauter: () => void, mettreAJour: (dt: number) => void }}
+ * Un invité posé sur une marche : il respire et regarde un peu autour de lui, et `sauter()`
+ * le fait bondir en faisant un tour sur lui-même. `dephasage` (s) évite qu'ils bougent ensemble.
+ */
+function poserInvite(objet, marche, { recul = 0, dephasage = 0 } = {}) {
+  const socle = new THREE.Group() // position de repos, sur le dessus de la marche
+  socle.position.set(marche.x, marche.hauteur, recul)
+  socle.add(objet)
+  let temps = dephasage
+  let saut = null // temps écoulé depuis le début du saut, ou null
+
+  return {
+    socle,
+    objet,
+    sauter() {
+      if (saut === null) saut = 0
+    },
+    mettreAJour(dt) {
+      temps += dt
+      objet.scale.set(1, 1 + 0.025 * Math.sin(temps * 2.4), 1)
+      let y = 0
+      let tour = 0.18 * Math.sin(temps * 0.7)
+      if (saut !== null) {
+        saut += dt
+        const p = Math.min(saut / SAUT.duree, 1)
+        y = SAUT.hauteur * Math.sin(Math.PI * p)
+        tour += Math.PI * 2 * (p * p * (3 - 2 * p)) // un tour complet, en douceur
+        if (p >= 1) saut = null
+      }
+      objet.position.y = y
+      objet.rotation.y = tour
+    },
+  }
+}
+
+/**
+ * Construit le podium et ses invités, centrés en x = 0, z = 0, posés sur le sol, face vers +z.
+ * @returns {{ groupe: THREE.Group, poule: object, claude: object, clawd: object, mettreAJour: (dt: number) => void }}
+ *   poule, claude, clawd : { objet (à rendre interactif), sauter() }
  */
 export function creerPodium() {
   const groupe = new THREE.Group()
@@ -81,39 +122,21 @@ export function creerPodium() {
     groupe.add(bloc)
   }
 
-  // La poule, sur la plus haute marche, un peu en retrait pour que la queue ne dépasse pas
-  const premiere = MARCHES.find((m) => m.place === 1)
-  const socle = new THREE.Group() // position de repos de la poule
-  socle.position.set(premiere.x, premiere.hauteur, -0.05)
-  const poule = creerPoule({ hauteur: HAUTEUR_POULE })
-  socle.add(poule)
-  groupe.add(socle)
-
-  let temps = 0
-  let saut = null // temps écoulé depuis le début du saut, ou null
+  const marche = (place) => MARCHES.find((m) => m.place === place)
+  // La poule un peu en retrait, pour que sa queue ne dépasse pas de la marche
+  const poule = poserInvite(creerPoule({ hauteur: 1.3 }), marche(1), { recul: -0.05 })
+  const claude = poserInvite(creerClaude({ largeur: 0.9 }), marche(2), { dephasage: 1.7 })
+  const clawd = poserInvite(creerClawd({ largeur: 0.9 }), marche(3), { dephasage: 3.1 })
+  const invites = [poule, claude, clawd]
+  for (const { socle } of invites) groupe.add(socle)
 
   return {
     groupe,
     poule,
-    sauter() {
-      if (saut === null) saut = 0
-    },
+    claude,
+    clawd,
     mettreAJour(dt) {
-      temps += dt
-      // Au repos : elle respire et regarde un peu à gauche, à droite
-      const respire = 1 + 0.025 * Math.sin(temps * 2.4)
-      poule.scale.set(1, respire, 1)
-      let y = 0
-      let tour = 0.18 * Math.sin(temps * 0.7)
-      if (saut !== null) {
-        saut += dt
-        const p = Math.min(saut / SAUT.duree, 1)
-        y = SAUT.hauteur * Math.sin(Math.PI * p)
-        tour += Math.PI * 2 * (p * p * (3 - 2 * p)) // un tour complet, en douceur
-        if (p >= 1) saut = null
-      }
-      poule.position.y = y
-      poule.rotation.y = tour
+      for (const invite of invites) invite.mettreAJour(dt)
     },
   }
 }

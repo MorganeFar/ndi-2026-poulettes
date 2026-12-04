@@ -47,7 +47,8 @@ const ciel = vueDuDessus ? null : creerCiel()
 if (ciel) scene.add(ciel.groupe)
 if (!vueDuDessus) scene.add(creerExterieur().groupe)
 
-// Le podium 2026, au centre de la pièce 1, face à l'entrée ; la grosse poule blanche sur la 1re marche
+// Le podium NDI 2026, au centre de la pièce 1, face à l'entrée : la grosse poule blanche sur la 1re marche,
+// Claude sur la 2e, Clawd sur la 3e
 const podium = creerPodium()
 podium.groupe.position.set(-3.4, 0, -3.6)
 scene.add(podium.groupe)
@@ -72,7 +73,9 @@ let cameraRendu = camera
 
 // Vue FPS commune : on marche dans les 2 pièces, le sas et le porche
 const fps = vueDuDessus ? null : creerFps({ camera, canvas, limites: module.limites })
-fps?.rendreInteractif(podium.poule, podium.sauter, 'faire sauter la poule')
+fps?.rendreInteractif(podium.poule.objet, podium.poule.sauter, 'faire sauter la poule')
+fps?.rendreInteractif(podium.claude.objet, podium.claude.sauter, 'faire sauter Claude')
+fps?.rendreInteractif(podium.clawd.objet, podium.clawd.sauter, 'faire sauter Clawd')
 
 function redimensionner() {
   renderer.setSize(innerWidth, innerHeight, false)
