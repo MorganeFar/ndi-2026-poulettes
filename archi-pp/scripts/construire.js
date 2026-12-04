@@ -11,7 +11,7 @@ const cacheDir = join(racine, 'node_modules', '.vite')
 
 rmSync(dist, { recursive: true, force: true })
 
-// 1. La partie commune (index.html : navette et panneau). Si elle échoue, rien n'est livrable.
+// 1. La partie commune (index.html : rover et panneau). Si elle échoue, rien n'est livrable.
 try {
   await build({ root: racine, base: './', logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
   console.log('✓ partie commune')

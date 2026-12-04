@@ -33,7 +33,7 @@ function envoyer(message) {
   window.parent.postMessage(message, location.origin)
 }
 
-/** À appeler quand la destination est chargée et a rendu sa première image : la navette atterrit. */
+/** À appeler quand la destination est chargée et a rendu sa première image : le rover arrive au sas. */
 export function pret() {
   if (autonome) {
     rappelsEntree.forEach((fn) => fn())
@@ -42,7 +42,7 @@ export function pret() {
   envoyer({ musee: 'pret' })
 }
 
-/** Demande à la navette d'emmener le visiteur au pod `numero` (ex. 2 ou "02") ou au labo ("labo"). */
+/** Demande au rover d'emmener le visiteur au pod `numero` (ex. 2 ou "02") ou au labo ("labo"). */
 export function allerA(numero) {
   const destination = numero === 'labo' ? 'labo' : String(numero).padStart(2, '0')
   if (autonome) {
@@ -57,7 +57,7 @@ export function surEntree(fn) {
   rappelsEntree.push(fn)
 }
 
-/** `fn` est appelée quand le visiteur repart en navette. */
+/** `fn` est appelée quand le visiteur repart en rover. */
 export function surSortie(fn) {
   rappelsSortie.push(fn)
 }
