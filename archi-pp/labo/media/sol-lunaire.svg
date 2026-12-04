@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1200" preserveAspectRatio="xMidYMid slice">
+  <!-- Sol lunaire : relief éclairé (lumière en haut à gauche), grain, cratères -->
+  <defs>
+    <!-- relief : bruit fractal éclairé -->
+    <filter id="relief" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0045" numOctaves="7" seed="7" result="bruit"/>
+      <feDiffuseLighting in="bruit" surfaceScale="9" diffuseConstant="1" lighting-color="#d6d9df" result="eclaire">
+        <feDistantLight azimuth="225" elevation="38"/>
+      </feDiffuseLighting>
+      <feColorMatrix in="eclaire" type="matrix" values="0.42 0 0 0 0.02  0 0.43 0 0 0.025  0 0 0.47 0 0.035  0 0 0 1 0"/>
+    </filter>
+    <!-- mers lunaires : grandes taches plus sombres -->
+    <filter id="mers" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="3" seed="21"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.03  0 0 0 0 0.035  0 0 0 0 0.05  0 0 0 -2.4 1.25"/>
+    </filter>
+    <!-- grain fin -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.8  0 0 0 0 0.82  0 0 0 0 0.86  0 0 0 0.5 -0.2"/>
+    </filter>
+
+    <!-- cratère : bord éclairé en haut à gauche, ombre portée dans le fond -->
+    <radialGradient id="bol" cx="0.62" cy="0.64" r="0.62">
+      <stop offset="0" stop-color="#5a5e66"/>
+      <stop offset="0.5" stop-color="#40434a"/>
+      <stop offset="1" stop-color="#1c1e23"/>
+    </radialGradient>
+    <linearGradient id="levre" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9ccd2" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#8a8e96" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#050608" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="paroi" x1="0.15" y1="0.15" x2="0.85" y2="0.85">
+      <stop offset="0" stop-color="#050608" stop-opacity="0.9"/>
+      <stop offset="0.45" stop-color="#050608" stop-opacity="0.15"/>
+      <stop offset="0.7" stop-color="#d6d9df" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#d6d9df" stop-opacity="0.6"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset="0.45" stop-color="#c9ccd2" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#c9ccd2" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="cratere" viewBox="-1.1 -1.1 2.2 2.2" overflow="visible">
+      <circle r="1.08" fill="#050608" opacity="0.28" transform="translate(0.07 0.07)"/>
+      <circle r="1" fill="url(#bol)"/>
+      <circle r="0.8" fill="none" stroke="url(#paroi)" stroke-width="0.4"/>
+      <circle r="1" fill="none" stroke="url(#levre)" stroke-width="0.1"/>
+    </symbol>
+    <!-- éjectas : halo clair autour des grands cratères -->
+    <symbol id="ejecta" viewBox="-1 -1 2 2"><circle r="1" fill="url(#halo)"/></symbol>
+
+    <!-- vignettage -->
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="1200" fill="#2a2c31"/>
+  <rect width="1600" height="1200" filter="url(#relief)"/>
+  <rect width="1600" height="1200" filter="url(#mers)"/>
+    <use href="#ejecta" x="-168.2" y="224.3" width="552.3" height="552.3"/>
+  <use href="#cratere" x="-17.5" y="374.9" width="251.1" height="251.1"/>
+  <use href="#ejecta" x="-212.7" y="92.6" width="447.4" height="447.4"/>
+  <use href="#cratere" x="-90.6" y="214.6" width="203.4" height="203.4"/>
+  <use href="#ejecta" x="1017.2" y="648.0" width="344.6" height="344.6"/>
+  <use href="#cratere" x="1111.1" y="742.0" width="156.6" height="156.6"/>
+  <use href="#ejecta" x="181.6" y="450.5" width="312.4" height="312.4"/>
+  <use href="#cratere" x="266.8" y="535.7" width="142.0" height="142.0"/>
+  <use href="#ejecta" x="478.5" y="541.1" width="246.2" height="246.2"/>
+  <use href="#cratere" x="545.6" y="608.2" width="111.9" height="111.9"/>
+  <use href="#ejecta" x="414.8" y="-20.3" width="236.9" height="236.9"/>
+  <use href="#cratere" x="479.4" y="44.3" width="107.7" height="107.7"/>
+  <use href="#ejecta" x="901.1" y="951.6" width="182.9" height="182.9"/>
+  <use href="#cratere" x="951.0" y="1001.5" width="83.2" height="83.2"/>
+  <use href="#ejecta" x="-89.9" y="885.9" width="176.8" height="176.8"/>
+  <use href="#cratere" x="-41.7" y="934.2" width="80.4" height="80.4"/>
+  <use href="#ejecta" x="1085.0" y="556.3" width="176.1" height="176.1"/>
+  <use href="#cratere" x="1133.1" y="604.3" width="80.1" height="80.1"/>
+  <use href="#ejecta" x="176.2" y="374.7" width="156.2" height="156.2"/>
+  <use href="#cratere" x="218.8" y="417.3" width="71.0" height="71.0"/>
+  <use href="#ejecta" x="466.4" y="104.8" width="149.5" height="149.5"/>
+  <use href="#cratere" x="507.2" y="145.6" width="68.0" height="68.0"/>
+  <use href="#ejecta" x="906.7" y="129.1" width="140.0" height="140.0"/>
+  <use href="#cratere" x="944.9" y="167.3" width="63.6" height="63.6"/>
+  <use href="#ejecta" x="512.3" y="372.8" width="137.9" height="137.9"/>
+  <use href="#cratere" x="549.9" y="410.4" width="62.7" height="62.7"/>
+  <use href="#cratere" x="1101.7" y="17.8" width="58.5" height="58.5"/>
+  <use href="#cratere" x="319.8" y="680.4" width="56.4" height="56.4"/>
+  <use href="#cratere" x="135.3" y="309.6" width="42.4" height="42.4"/>
+  <use href="#cratere" x="439.2" y="69.3" width="42.2" height="42.2"/>
+  <use href="#cratere" x="403.4" y="1108.6" width="41.6" height="41.6"/>
+  <use href="#cratere" x="1340.8" y="706.5" width="38.4" height="38.4"/>
+  <use href="#cratere" x="296.5" y="763.2" width="36.6" height="36.6"/>
+  <use href="#cratere" x="1324.9" y="1151.4" width="31.8" height="31.8"/>
+  <use href="#cratere" x="831.3" y="1154.1" width="31.2" height="31.2"/>
+  <use href="#cratere" x="97.6" y="237.5" width="31.2" height="31.2"/>
+  <use href="#cratere" x="1025.7" y="509.7" width="31.0" height="31.0"/>
+  <use href="#cratere" x="1010.3" y="653.9" width="29.9" height="29.9"/>
+  <use href="#cratere" x="938.8" y="1129.3" width="29.6" height="29.6"/>
+  <use href="#cratere" x="1033.0" y="-9.7" width="29.4" height="29.4"/>
+  <use href="#cratere" x="1286.0" y="1047.1" width="27.5" height="27.5"/>
+  <use href="#cratere" x="269.8" y="1145.4" width="26.7" height="26.7"/>
+  <use href="#cratere" x="417.4" y="959.3" width="26.0" height="26.0"/>
+  <use href="#cratere" x="1005.3" y="984.3" width="25.3" height="25.3"/>
+  <use href="#cratere" x="621.4" y="847.1" width="25.0" height="25.0"/>
+  <use href="#cratere" x="201.0" y="124.5" width="22.8" height="22.8"/>
+  <use href="#cratere" x="313.7" y="849.7" width="22.3" height="22.3"/>
+  <use href="#cratere" x="1274.6" y="1028.3" width="21.9" height="21.9"/>
+  <use href="#cratere" x="1349.4" y="186.7" width="21.5" height="21.5"/>
+  <use href="#cratere" x="851.0" y="854.0" width="21.5" height="21.5"/>
+  <use href="#cratere" x="1384.9" y="346.7" width="20.3" height="20.3"/>
+  <use href="#cratere" x="1345.9" y="98.5" width="19.8" height="19.8"/>
+  <use href="#cratere" x="863.4" y="993.7" width="19.7" height="19.7"/>
+  <use href="#cratere" x="975.7" y="350.2" width="19.6" height="19.6"/>
+  <use href="#cratere" x="1181.7" y="559.9" width="19.2" height="19.2"/>
+  <use href="#cratere" x="971.5" y="855.0" width="18.8" height="18.8"/>
+  <use href="#cratere" x="640.6" y="736.3" width="18.3" height="18.3"/>
+  <use href="#cratere" x="581.6" y="178.5" width="18.0" height="18.0"/>
+  <use href="#cratere" x="1508.6" y="91.6" width="17.9" height="17.9"/>
+  <use href="#cratere" x="493.6" y="778.5" width="17.8" height="17.8"/>
+  <use href="#cratere" x="1540.9" y="325.3" width="17.1" height="17.1"/>
+  <use href="#cratere" x="388.1" y="218.2" width="16.9" height="16.9"/>
+  <use href="#cratere" x="872.3" y="50.0" width="16.9" height="16.9"/>
+  <use href="#cratere" x="7.4" y="857.5" width="16.9" height="16.9"/>
+  <use href="#cratere" x="1431.9" y="242.2" width="16.9" height="16.9"/>
+  <use href="#cratere" x="1309.2" y="116.6" width="16.3" height="16.3"/>
+  <use href="#cratere" x="1118.8" y="726.8" width="15.6" height="15.6"/>
+  <use href="#cratere" x="483.4" y="59.7" width="15.5" height="15.5"/>
+  <use href="#cratere" x="129.0" y="1052.0" width="15.4" height="15.4"/>
+  <use href="#cratere" x="1538.2" y="120.5" width="14.9" height="14.9"/>
+  <use href="#cratere" x="470.7" y="789.4" width="14.8" height="14.8"/>
+  <use href="#cratere" x="418.6" y="938.8" width="14.6" height="14.6"/>
+  <use href="#cratere" x="296.1" y="107.3" width="14.5" height="14.5"/>
+  <use href="#cratere" x="548.1" y="507.0" width="13.6" height="13.6"/>
+  <use href="#cratere" x="1013.3" y="306.8" width="13.2" height="13.2"/>
+  <use href="#cratere" x="162.4" y="503.3" width="13.2" height="13.2"/>
+  <use href="#cratere" x="197.5" y="563.7" width="13.0" height="13.0"/>
+  <use href="#cratere" x="827.6" y="746.1" width="13.0" height="13.0"/>
+  <use href="#cratere" x="856.7" y="929.0" width="12.9" height="12.9"/>
+  <use href="#cratere" x="1514.7" y="231.7" width="12.7" height="12.7"/>
+  <use href="#cratere" x="1360.5" y="1139.5" width="12.7" height="12.7"/>
+  <use href="#cratere" x="1070.8" y="262.2" width="12.6" height="12.6"/>
+  <use href="#cratere" x="1067.5" y="430.4" width="12.3" height="12.3"/>
+  <use href="#cratere" x="876.7" y="506.8" width="12.3" height="12.3"/>
+  <use href="#cratere" x="422.6" y="1017.3" width="12.1" height="12.1"/>
+  <use href="#cratere" x="314.7" y="367.4" width="12.0" height="12.0"/>
+  <use href="#cratere" x="1072.0" y="1176.7" width="12.0" height="12.0"/>
+  <use href="#cratere" x="495.2" y="721.8" width="12.0" height="12.0"/>
+  <use href="#cratere" x="690.8" y="875.6" width="11.5" height="11.5"/>
+  <use href="#cratere" x="95.5" y="483.1" width="11.5" height="11.5"/>
+  <use href="#cratere" x="1222.3" y="194.6" width="11.3" height="11.3"/>
+  <use href="#cratere" x="785.4" y="286.3" width="11.2" height="11.2"/>
+  <use href="#cratere" x="1366.4" y="914.0" width="11.2" height="11.2"/>
+  <use href="#cratere" x="1344.2" y="926.6" width="11.0" height="11.0"/>
+  <use href="#cratere" x="853.8" y="314.0" width="10.9" height="10.9"/>
+  <use href="#cratere" x="641.2" y="191.5" width="10.9" height="10.9"/>
+  <use href="#cratere" x="897.2" y="255.3" width="10.7" height="10.7"/>
+  <use href="#cratere" x="2.1" y="896.7" width="10.4" height="10.4"/>
+  <use href="#cratere" x="1245.7" y="777.4" width="10.3" height="10.3"/>
+  <use href="#cratere" x="634.1" y="1173.8" width="10.1" height="10.1"/>
+  <use href="#cratere" x="172.2" y="516.5" width="10.1" height="10.1"/>
+  <use href="#cratere" x="969.6" y="177.3" width="10.1" height="10.1"/>
+  <use href="#cratere" x="416.7" y="581.2" width="10.0" height="10.0"/>
+  <use href="#cratere" x="530.8" y="978.1" width="10.0" height="10.0"/>
+  <use href="#cratere" x="1192.6" y="131.5" width="9.6" height="9.6"/>
+  <use href="#cratere" x="1144.0" y="238.7" width="9.5" height="9.5"/>
+  <use href="#cratere" x="347.3" y="257.7" width="9.5" height="9.5"/>
+  <use href="#cratere" x="187.9" y="1177.3" width="9.5" height="9.5"/>
+  <use href="#cratere" x="800.0" y="1019.6" width="9.2" height="9.2"/>
+  <use href="#cratere" x="231.4" y="147.3" width="9.2" height="9.2"/>
+  <use href="#cratere" x="751.7" y="937.8" width="9.1" height="9.1"/>
+  <use href="#cratere" x="1145.6" y="180.4" width="8.8" height="8.8"/>
+  <use href="#cratere" x="419.1" y="1043.5" width="8.8" height="8.8"/>
+  <use href="#cratere" x="-5.0" y="339.4" width="8.7" height="8.7"/>
+  <use href="#cratere" x="660.7" y="243.1" width="8.7" height="8.7"/>
+  <use href="#cratere" x="1193.1" y="63.1" width="8.7" height="8.7"/>
+  <use href="#cratere" x="1596.8" y="415.2" width="8.6" height="8.6"/>
+  <use href="#cratere" x="769.2" y="518.2" width="8.6" height="8.6"/>
+  <use href="#cratere" x="1499.6" y="133.1" width="8.6" height="8.6"/>
+  <use href="#cratere" x="-4.6" y="384.3" width="8.5" height="8.5"/>
+  <use href="#cratere" x="188.5" y="264.8" width="8.4" height="8.4"/>
+  <use href="#cratere" x="611.9" y="687.9" width="8.3" height="8.3"/>
+  <use href="#cratere" x="140.3" y="51.3" width="8.3" height="8.3"/>
+  <use href="#cratere" x="1325.6" y="653.4" width="8.2" height="8.2"/>
+  <use href="#cratere" x="105.7" y="909.3" width="8.0" height="8.0"/>
+  <use href="#cratere" x="337.3" y="477.0" width="8.0" height="8.0"/>
+  <use href="#cratere" x="1356.5" y="82.4" width="7.9" height="7.9"/>
+  <use href="#cratere" x="1438.9" y="952.0" width="7.9" height="7.9"/>
+  <use href="#cratere" x="199.4" y="743.1" width="7.8" height="7.8"/>
+  <use href="#cratere" x="703.4" y="251.9" width="7.8" height="7.8"/>
+  <use href="#cratere" x="75.5" y="450.8" width="7.8" height="7.8"/>
+  <use href="#cratere" x="1279.1" y="797.6" width="7.7" height="7.7"/>
+  <use href="#cratere" x="1523.3" y="1048.0" width="7.7" height="7.7"/>
+  <use href="#cratere" x="671.0" y="329.9" width="7.7" height="7.7"/>
+  <use href="#cratere" x="41.6" y="399.2" width="7.5" height="7.5"/>
+  <use href="#cratere" x="673.8" y="556.6" width="7.5" height="7.5"/>
+  <use href="#cratere" x="924.4" y="782.3" width="7.5" height="7.5"/>
+  <use href="#cratere" x="438.5" y="-0.6" width="7.4" height="7.4"/>
+  <use href="#cratere" x="334.5" y="643.5" width="7.4" height="7.4"/>
+  <use href="#cratere" x="1529.0" y="1191.9" width="7.4" height="7.4"/>
+  <use href="#cratere" x="97.0" y="454.0" width="7.4" height="7.4"/>
+  <use href="#cratere" x="1501.9" y="809.5" width="7.4" height="7.4"/>
+  <use href="#cratere" x="1444.9" y="697.4" width="7.4" height="7.4"/>
+  <use href="#cratere" x="930.4" y="623.7" width="7.4" height="7.4"/>
+  <use href="#cratere" x="1192.9" y="651.8" width="7.4" height="7.4"/>
+  <use href="#cratere" x="1004.2" y="229.0" width="7.3" height="7.3"/>
+  <use href="#cratere" x="469.0" y="148.3" width="7.2" height="7.2"/>
+  <use href="#cratere" x="346.7" y="1194.5" width="7.2" height="7.2"/>
+  <use href="#cratere" x="1460.6" y="546.9" width="7.2" height="7.2"/>
+  <use href="#cratere" x="4.9" y="418.3" width="7.1" height="7.1"/>
+  <use href="#cratere" x="1200.2" y="995.5" width="7.1" height="7.1"/>
+  <use href="#cratere" x="41.4" y="1018.4" width="7.1" height="7.1"/>
+  <use href="#cratere" x="806.1" y="405.7" width="7.0" height="7.0"/>
+  <use href="#cratere" x="1405.9" y="838.4" width="6.8" height="6.8"/>
+  <use href="#cratere" x="938.1" y="272.2" width="6.7" height="6.7"/>
+  <use href="#cratere" x="1354.2" y="860.9" width="6.6" height="6.6"/>
+  <use href="#cratere" x="1435.9" y="952.7" width="6.5" height="6.5"/>
+  <use href="#cratere" x="1269.9" y="269.3" width="6.5" height="6.5"/>
+  <use href="#cratere" x="491.2" y="486.7" width="6.5" height="6.5"/>
+  <use href="#cratere" x="502.3" y="899.5" width="6.5" height="6.5"/>
+  <use href="#cratere" x="1547.6" y="691.9" width="6.5" height="6.5"/>
+  <use href="#cratere" x="12.1" y="1135.4" width="6.3" height="6.3"/>
+  <use href="#cratere" x="120.0" y="339.3" width="6.3" height="6.3"/>
+  <use href="#cratere" x="508.0" y="645.1" width="6.3" height="6.3"/>
+  <use href="#cratere" x="333.9" y="1129.2" width="6.3" height="6.3"/>
+  <use href="#cratere" x="169.6" y="518.2" width="6.3" height="6.3"/>
+  <use href="#cratere" x="1251.9" y="542.8" width="6.3" height="6.3"/>
+  <use href="#cratere" x="1490.9" y="1054.6" width="6.3" height="6.3"/>
+  <use href="#cratere" x="391.0" y="670.6" width="6.3" height="6.3"/>
+  <use href="#cratere" x="797.8" y="210.7" width="6.3" height="6.3"/>
+  <use href="#cratere" x="932.4" y="1075.0" width="6.2" height="6.2"/>
+  <use href="#cratere" x="392.0" y="762.3" width="6.2" height="6.2"/>
+  <use href="#cratere" x="1131.3" y="-2.0" width="6.2" height="6.2"/>
+  <use href="#cratere" x="127.2" y="19.3" width="6.2" height="6.2"/>
+  <use href="#cratere" x="1474.9" y="528.6" width="6.2" height="6.2"/>
+  <use href="#cratere" x="160.7" y="933.6" width="6.2" height="6.2"/>
+  <use href="#cratere" x="948.3" y="740.4" width="6.1" height="6.1"/>
+  <use href="#cratere" x="740.4" y="729.5" width="6.1" height="6.1"/>
+  <use href="#cratere" x="630.0" y="803.3" width="6.1" height="6.1"/>
+  <use href="#cratere" x="188.1" y="1066.0" width="6.1" height="6.1"/>
+  <use href="#cratere" x="47.5" y="375.2" width="6.0" height="6.0"/>
+  <use href="#cratere" x="1446.4" y="1029.2" width="6.0" height="6.0"/>
+  <use href="#cratere" x="1304.1" y="549.3" width="6.0" height="6.0"/>
+  <use href="#cratere" x="109.8" y="754.6" width="6.0" height="6.0"/>
+  <use href="#cratere" x="208.1" y="1120.4" width="6.0" height="6.0"/>
+  <use href="#cratere" x="519.7" y="911.0" width="6.0" height="6.0"/>
+  <use href="#cratere" x="35.3" y="290.4" width="5.9" height="5.9"/>
+  <use href="#cratere" x="949.3" y="807.7" width="5.8" height="5.8"/>
+  <use href="#cratere" x="336.0" y="955.0" width="5.8" height="5.8"/>
+  <use href="#cratere" x="1530.7" y="618.7" width="5.8" height="5.8"/>
+  <use href="#cratere" x="132.1" y="615.7" width="5.7" height="5.7"/>
+  <use href="#cratere" x="1535.2" y="92.6" width="5.7" height="5.7"/>
+  <use href="#cratere" x="1485.7" y="1035.3" width="5.7" height="5.7"/>
+  <use href="#cratere" x="366.8" y="830.3" width="5.6" height="5.6"/>
+  <use href="#cratere" x="1001.4" y="948.2" width="5.4" height="5.4"/>
+  <use href="#cratere" x="1393.4" y="1028.2" width="5.4" height="5.4"/>
+  <use href="#cratere" x="882.5" y="323.7" width="5.4" height="5.4"/>
+  <use href="#cratere" x="1233.7" y="1018.2" width="5.4" height="5.4"/>
+  <use href="#cratere" x="641.3" y="404.2" width="5.4" height="5.4"/>
+  <use href="#cratere" x="1102.6" y="750.2" width="5.3" height="5.3"/>
+  <use href="#cratere" x="730.5" y="1196.3" width="5.3" height="5.3"/>
+  <use href="#cratere" x="377.8" y="800.4" width="5.3" height="5.3"/>
+  <use href="#cratere" x="1060.4" y="393.3" width="5.3" height="5.3"/>
+  <use href="#cratere" x="603.6" y="1180.5" width="5.2" height="5.2"/>
+  <use href="#cratere" x="395.7" y="1015.9" width="5.2" height="5.2"/>
+  <use href="#cratere" x="1026.1" y="159.7" width="5.1" height="5.1"/>
+  <use href="#cratere" x="627.7" y="674.8" width="5.1" height="5.1"/>
+  <use href="#cratere" x="496.3" y="810.5" width="5.1" height="5.1"/>
+  <use href="#cratere" x="1176.3" y="395.8" width="5.1" height="5.1"/>
+  <use href="#cratere" x="306.0" y="391.1" width="5.1" height="5.1"/>
+  <use href="#cratere" x="240.7" y="148.4" width="5.1" height="5.1"/>
+  <use href="#cratere" x="1484.7" y="1052.5" width="5.1" height="5.1"/>
+  <use href="#cratere" x="117.2" y="1057.8" width="5.0" height="5.0"/>
+  <rect width="1600" height="1200" filter="url(#grain)"/>
+  <rect width="1600" height="1200" fill="url(#vignette)"/>
+</svg>
