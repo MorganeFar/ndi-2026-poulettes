@@ -1,59 +1,78 @@
+
 {
   "pods": [
     {
       "pod_id": 0,
-      "pod_name": "2006/2016",
+      "pod_name": "Sommet de l'humanité",
+      "pod_short_name": "sommet",
       "salles": [
         {
-          "nom_salle": "Salle 1",
+          "nom_salle": "Salle-1",
           "contenu": [
             {
-              "nom_euvre": "iPhone",
+              "nom_oeuvre": "iPhone",
               "visuel": "path",
-              "description": ""
+              "description": "Ce rectangle noir permettait à l'époque d'avoir accès à toute la connaissance humaine tout en restant dans la poche (même si, en réalité, il était plus utilisé pour envoyer des photos de chats et insulter des gens sur Twitter). Maintenant, nous n'avons aucun moyen d'accéder à ces informations à cause d'une pénurie de câbles."
             },
             {
-              "nom_euvre": "Réseaux sociaux",
+              "nom_oeuvre": "Réseaux-sociaux",
               "visuel": "path",
-              "description": ""
+              "description": "Pourquoi propager de la joie quand on peut propager de la haine ?"
             },
             {
-              "nom_euvre": "Statue d'idole (jouet pour enfant)",
+              "nom_oeuvre": "Statue-d'idole-(jouet-pour-enfant)",
               "visuel": "path",
               "description": "Plusieurs de ce type de figurines ont été retrouvées dans les foyers. Nos experts pensent qu'elles étaient utilisées pour des rituels religieux."
             }
           ]
         },
         {
-          "nom_salle": "Salle 2",
-          "contenu": []
+          "nom_salle": "Salle-2",
+          "contenu": [
+            {
+              "nom_oeuvre": "Hoverboard",
+              "visuel": "path",
+              "description": "En 2014, les trottinettes volantes ont été inventées. Après qu'un jeune en eut cassé une pour l'utiliser comme un skateboard, l'hoverboard a gagné bien plus de popularité, pour une raison qui échappe à tous nos experts. Ce modèle possède des roues et fonctionne bien différemment d'un hoverboard classique."
+            },
+            {
+              "nom_oeuvre": "Hand-spinner",
+              "visuel": "asset/handspinner.png",
+              "description": "Les humains d'antan, n'ayant pas accès aux centrales électriques, utilisaient des centrales manuelles. Celui-ci est défectueux et ne comprend ni l'aimant ni les bobines requises pour créer de l'électricité. Aucune n'a été retrouvée à ce jour."
+            }
+          ]
         }
       ]
     },
     {
       "pod_id": 1,
       "pod_name": "2016/2026",
+      "pod_short_name": "selection",
       "salles": [
         {
-          "nom_salle": "Salle 1",
+          "nom_salle": "Salle-1",
           "contenu": [
             {
-              "nom_euvre": "La grande maladie",
+              "nom_oeuvre": "La-grande-maladie",
               "visuel": "path",
               "description": "En l'an 2019, une souche de coronavirus s'échappa d'un laboratoire, résultant en une épidémie mondiale. Malgré plusieurs écrits témoignant de l'inexistence d'une telle maladie, une souche est confinée dans ce bocal."
+            },
+            {
+              "nom_oeuvre": "Gilet-jaune",
+              "visuel": "path",
+              "description": "Les humains ont réussi à canaliser tout le spectre lumineux en une seule longueur d'onde. Pour célébrer cette avancée scientifique, tout un pays a décidé de parader et de festoyer dans les rues."
             }
           ]
         },
         {
-          "nom_salle": "Salle 2",
+          "nom_salle": "Salle-2",
           "contenu": [
             {
-              "nom_euvre": "Rite religieux",
+              "nom_oeuvre": "Rite-religieux",
               "visuel": "path",
               "description": "En l'an 2024, une religion est née. Ses participants se dévouaient à l'Aura. Ladite religion fut à son apogée en l'an 2027, à l'aide des grandes guerres d'Aura."
             },
             {
-              "nom_euvre": "Avènement de l'IA",
+              "nom_oeuvre": "Datacenter-et-Avènement-de-l'IA",
               "visuel": "path",
               "description": "Comme tout le monde était sur Internet et postait ses opinions horribles sur tout, il y avait dorénavant une masse immense de données pour entraîner des intelligences artificielles."
             }
@@ -64,34 +83,69 @@
     {
       "pod_id": 2,
       "pod_name": "2026/2036",
+      "pod_short_name": "froid",
       "salles": [
         {
-          "nom_salle": "Salle 1",
-          "contenu": []
+          "nom_salle": "Salle-1",
+          "contenu": [
+            {
+              "nom_oeuvre": "Documentaire-(I,-Robot)",
+              "visuel": "path",
+              "description": "Ce documentaire nous montre le début de l'IA et les règles fondamentales qu'elles suivront pendant plusieurs années."
+            },
+            {
+              "nom_oeuvre": "Ogive-nucléaire-(probablement-active)",
+              "visuel": "path",
+              "description": "En l'an 2029, une guerre nucléaire éclata entre le Tuvalu et le Vatican, ce qui résulta en une course à l'armement nucléaire massive. Une erreur logistique de la part de la Micronésie lui fit envoyer toutes ses têtes nucléaires à travers le monde, tandis que la force de riposte de Saint-Vincent-et-les-Grenadines déversa tout son stock à travers le monde. Cet événement décima plus des deux tiers de la population mondiale et provoqua un hiver nucléaire. L'humanité avait enfin réussi à combattre le réchauffement climatique."
+            }
+          ]
         },
         {
-          "nom_salle": "Salle 2",
-          "contenu": []
+          "nom_salle": "Salle-2",
+          "contenu": [
+            {
+              "nom_oeuvre": "Ski-cassé",
+              "visuel": "path",
+              "description": "Avec l'hiver nucléaire, les Jeux olympiques d'hiver de 2030 ont été un franc succès, mais apparemment, la neige issue des retombées nucléaires explose et casse les skis."
+            },
+            {
+              "nom_oeuvre": "Téléporteur",
+              "visuel": "path",
+              "description": "En 2035, les premiers téléporteurs ont été inventés. Le problème étant que les coordonnées doivent être renseignées en position absolue, ce qui fait que l'objet est inutilisable pour se déplacer sur une planète."
+            }
+          ]
         }
       ]
     },
     {
       "pod_id": 3,
       "pod_name": "2036/2046",
+      "pod_short_name": "ia-pu",
       "salles": [
         {
-          "nom_salle": "Salle 1",
+          "nom_salle": "Salle-1",
           "contenu": [
             {
-              "nom_euvre": "Dernier vestige artistique",
+              "nom_oeuvre": "Dernier-vestige-artistique",
               "visuel": "path",
               "description": "En raison de la destruction de la Terre, le seul artefact encore existant entre 2036 et 2040 (date de la migration vers la Lune) est ce morceau de chewing-gum mâché, retrouvé sur un morceau de trottoir brisé."
             }
           ]
         },
         {
-          "nom_salle": "Salle 2",
-          "contenu": []
+          "nom_salle": "Salle-2",
+          "contenu": [
+            {
+              "nom_oeuvre": "Convecteur-temporel",
+              "visuel": "path",
+              "description": "Premier prototype de machine à voyager dans le temps. Cette année, les premiers tests concluants ont montré que le voyage temporel est possible sans trop de danger. Dans quelques années, la première patrouille temporelle sera formée et retournera dans le passé pour annuler les erreurs de l'humanité. (Source : Nort 19, venu du futur 2056 en guise de test concluant.)"
+            },
+            {
+              "nom_oeuvre": "Arbre-de-vie",
+              "visuel": "path",
+              "description": "Cet arbre n'aurait rien d'intéressant, si ce n'est qu'il est le dernier du système solaire."
+            }
+          ]
         }
       ]
     }
