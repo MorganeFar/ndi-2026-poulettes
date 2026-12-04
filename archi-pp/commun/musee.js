@@ -1,14 +1,14 @@
-// Partie commune — point d'entrée du musée : panneau de la navette, chargement des pods et du labo.
+// Partie commune — point d'entrée du musée : panneau du rover, chargement des pods et du labo.
 
 import './style.css'
 import { destinations } from './destinations.js'
-import { creerNavette } from './navette.js'
+import { creerRover } from './rover.js'
 
 const ATTENTE_MAX = 5000 // ms : une destination qui ne dit jamais « prêt » s'affiche quand même
 
-const navette = creerNavette(document.querySelector('#navette'))
+const rover = creerRover(document.querySelector('#rover'))
 const conteneur = document.querySelector('#destination')
-const boutonsNavette = document.querySelector('#boutons')
+const boutonsRover = document.querySelector('#boutons')
 const indicateur = document.querySelector('#indicateur')
 const trajet = document.querySelector('#trajet')
 
@@ -24,7 +24,7 @@ for (const cible of destinations) {
   bouton.textContent = cible.id === 'labo' ? 'Labo' : cible.numero
   bouton.title = cible.titre
   bouton.addEventListener('click', () => allerA(cible))
-  boutonsNavette.append(bouton)
+  boutonsRover.append(bouton)
   boutons.set(cible, bouton)
 }
 
@@ -52,9 +52,9 @@ async function allerA(cible) {
   majPanneau()
 
   iframe?.contentWindow?.postMessage({ musee: 'sortie' }, location.origin)
-  trajet.textContent = `Navette en route · ${cible.titre}`
+  trajet.textContent = `Rover en route · ${cible.titre}`
   trajet.hidden = false
-  await navette.partir()
+  await rover.partir(cible)
   iframe?.remove()
 
   actuelle = cible
@@ -70,7 +70,7 @@ async function allerA(cible) {
   resoudrePret = null
   history.replaceState(null, '', `#${cible.id}`)
 
-  await navette.atterrir()
+  await rover.arriver()
   trajet.hidden = true
   iframe.contentWindow?.postMessage({ musee: 'entree' }, location.origin)
   iframe.focus()

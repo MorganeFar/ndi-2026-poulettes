@@ -7,7 +7,7 @@ Le musée des réussites de l'humanité entre 2006 et 2046, installé sur une ba
 ### Le musée et ses lieux
 
 **Musée** :
-L'exposition, installée sur la Lune, des réussites de l'humanité entre 2006 et 2046, faite de **Pods** et d'un **Labo** desservis par la **Navette**.
+L'exposition, installée sur la Lune, des réussites de l'humanité entre 2006 et 2046, faite de **Pods** et d'un **Labo** desservis par le **Rover**.
 _Éviter_ : site, app
 
 **Pod** :
@@ -30,12 +30,12 @@ _Éviter_ : hall, lobby
 Zone isolée, hors des **Pods**, qui montre les **Pods** en **Vue du dessus** ; elle accueillera plus tard l'**Objet connecté**.
 _Éviter_ : pod 6, station, carte
 
-**Navette** :
-La navette lunaire qui mène le **Visiteur** d'un **Pod** ou du **Labo** à un autre.
-_Éviter_ : ascenseur, menu, navigation
+**Rover** :
+Le véhicule lunaire qui roule en surface et mène le **Visiteur** d'un **Pod** ou du **Labo** jusqu'au sas d'un autre.
+_Éviter_ : navette, ascenseur, menu, navigation
 
 **Partie commune** :
-Tout ce qui n'appartient à aucun **Pod** ni au **Labo** : la **Navette** et ce que les **Pods** partagent.
+Tout ce qui n'appartient à aucun **Pod** ni au **Labo** : le **Rover** et ce que les **Pods** partagent.
 _Éviter_ : core, shell
 
 ### La visite

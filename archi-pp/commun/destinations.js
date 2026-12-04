@@ -1,4 +1,4 @@
-// Partie commune — découverte automatique des destinations de la navette.
+// Partie commune — découverte automatique des destinations du rover.
 // Un pod = un dossier `pods/NN-nom/` avec un `pod.json` ; les dossiers `_…` sont ignorés.
 // Le labo = le dossier `labo/` avec un `labo.json`.
 // Chemins relatifs à ce fichier : ils marchent aussi quand le labo est construit avec son propre root.
