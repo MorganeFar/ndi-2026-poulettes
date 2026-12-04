@@ -5,14 +5,19 @@ handspiner     ☻
 
 
 
-figurine ☻
-covid         
-datacenter
-jilet jaune☻
+covid        en cour
+datacenter    ☻
+jilet jaune   ☻
 
 
 
 
-
+I robor      ☻
 ogive          ☻
-arbre
+ski casse    ☻
+téléport      ☻
+
+
+arbre                   ☻
+déchet                  ☻
+converteur temporelle   ☻

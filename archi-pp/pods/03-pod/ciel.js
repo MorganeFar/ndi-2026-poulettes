@@ -1,4 +1,5 @@
 // Le ciel vu à travers la verrière : les étoiles, la Terre et le soleil qui l'éclaire.
+// Ici la Terre est étouffée par la pollution : une épaisse couche de smog, et des nuages sombres tout autour.
 // Tout est généré dans le code (aucun asset). À ne pas ajouter en vue du dessus :
 // la caméra du dessus se cadre sur toute la scène.
 
@@ -37,18 +38,23 @@ export function creerCiel() {
     new THREE.SphereGeometry(RAYON_TERRE * 1.015, 64, 32),
     materiauTerre(textureNuages, true),
   )
+  // Nuages de pollution : deux couches épaisses, brun-gris, qui tournent à des vitesses différentes
+  const smogBas = new THREE.Mesh(new THREE.SphereGeometry(RAYON_TERRE * 1.025, 64, 32), materiauTerre(textureSmog(0), true))
+  const smogHaut = new THREE.Mesh(new THREE.SphereGeometry(RAYON_TERRE * 1.05, 64, 32), materiauTerre(textureSmog(1), true))
+  // Autour : des bouffées de pollution qui débordent de la Terre, devant et derrière elle
+  const bouffees = creerBouffees()
   const atmosphere = new THREE.Mesh(
     new THREE.SphereGeometry(RAYON_TERRE * 1.06, 64, 32),
     new THREE.MeshBasicMaterial({
-      color: 0x5aa0ff,
+      color: 0x8a7458, // atmosphère jaunie par la pollution
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.3,
       side: THREE.BackSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }),
   )
-  pivot.add(terre, nuages, atmosphere)
+  pivot.add(terre, nuages, smogBas, smogHaut, bouffees, atmosphere)
   groupe.add(pivot)
 
   // Le soleil éclaire aussi un peu l'intérieur des modules
@@ -69,6 +75,9 @@ export function creerCiel() {
     mettreAJour(dt) {
       terre.rotation.y += dt * 0.04
       nuages.rotation.y += dt * 0.055
+      smogBas.rotation.y += dt * 0.03
+      smogHaut.rotation.y -= dt * 0.02
+      bouffees.rotation.y += dt * 0.01
     },
   }
 }
@@ -103,6 +112,65 @@ function materiauTerre(map, transparent = false) {
         #include <colorspace_fragment>
       }`,
   })
+}
+
+/** Texture de gradient radial : une tache floue, pour les bouffées de pollution. */
+function textureBouffee() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  const degrade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  degrade.addColorStop(0, 'rgba(255,255,255,0.9)')
+  degrade.addColorStop(0.5, 'rgba(255,255,255,0.4)')
+  degrade.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = degrade
+  ctx.fillRect(0, 0, 128, 128)
+  return new THREE.CanvasTexture(canvas)
+}
+
+/** Des bouffées de smog brun-gris réparties dans une coquille autour de la Terre. */
+function creerBouffees() {
+  const groupe = new THREE.Group()
+  const texture = textureBouffee()
+  const direction = new THREE.Vector3()
+  for (let i = 0; i < 70; i++) {
+    const sombre = Math.random()
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: texture,
+        color: new THREE.Color().setRGB(0.28 + sombre * 0.2, 0.22 + sombre * 0.15, 0.16 + sombre * 0.1),
+        transparent: true,
+        opacity: 0.35 + Math.random() * 0.3,
+        depthWrite: false,
+      }),
+    )
+    direction.randomDirection()
+    sprite.position.copy(direction).multiplyScalar(RAYON_TERRE * (1.05 + Math.random() * 0.3))
+    sprite.scale.setScalar(RAYON_TERRE * (0.5 + Math.random() * 0.7))
+    groupe.add(sprite)
+  }
+  return groupe
+}
+
+/** Smog : couverture épaisse (bien plus que les nuages), par plaques sombres. */
+function textureSmog(graine) {
+  const largeur = 1024
+  const hauteur = 512
+  const image = new ImageData(largeur, hauteur)
+  for (let y = 0; y < hauteur; y++) {
+    const latitude = (0.5 - y / hauteur) * Math.PI
+    for (let x = 0; x < largeur; x++) {
+      const longitude = (x / largeur) * 2 * Math.PI
+      const px = Math.cos(latitude) * Math.cos(longitude)
+      const py = Math.sin(latitude)
+      const pz = Math.cos(latitude) * Math.sin(longitude)
+      const densite = fbm(px * 2.6 + 50 * graine, py * 4.5 + 9, pz * 2.6 - 31 * graine)
+      const alpha = THREE.MathUtils.smoothstep(densite, 0.34, 0.56) * 215
+      const teinte = fbm(px * 6 + 3, py * 6, pz * 6 + 11)
+      image.data.set([95 + teinte * 45, 78 + teinte * 35, 58 + teinte * 25, alpha], (y * largeur + x) * 4)
+    }
+  }
+  return versTexture(image)
 }
 
 function creerEtoiles() {

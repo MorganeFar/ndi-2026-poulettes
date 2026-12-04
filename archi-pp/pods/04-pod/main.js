@@ -7,13 +7,15 @@
 // les étoiles et la Terre (ciel.js).
 
 import * as THREE from 'three'
-import { pret, surEntree, surSortie, stockage, vueDuDessus } from '../../commun/sdk.js'
+import { pret, surEntree, surSortie, vueDuDessus } from '../../commun/sdk.js'
 import { creerFps } from '../../commun/fps.js'
 import { cameraVueDuDessus } from '../../commun/vue-dessus.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { creerModule } from './module.js'
 import { creerCiel } from './ciel.js'
 import { creerExterieur } from './exterieur.js'
+import { creerEcriteau } from './ecriteau.js'
+import { creerChewingGum, creerConvecteurTemporel, creerArbre } from './objets.js'
 import pod from './pod.json'
 
 document.title = pod.titre
@@ -46,34 +48,92 @@ const ciel = vueDuDessus ? null : creerCiel()
 if (ciel) scene.add(ciel.groupe)
 if (!vueDuDessus) scene.add(creerExterieur().groupe)
 
-// Les œuvres : chacune se souvient de sa couleur (stockage du SDK)
-const formes = [
-  () => new THREE.BoxGeometry(0.5, 0.5, 0.5),
-  () => new THREE.SphereGeometry(0.32, 32, 16),
-  () => new THREE.ConeGeometry(0.3, 0.6, 32),
+// Les œuvres : chacune sur un pilier, avec un écriteau (titre + description)
+// Pièce 1 : une seule œuvre, seule dans la salle vide
+const OEUVRES_PIECE_1 = [
+  {
+    titre: 'Chewing-gum mâché',
+    description:
+      "À cause de la destruction de la Terre, le seul artefact existant entre 2036 et 2040 (jour de la migration vers la Lune) est ce morceau de chewing-gum.",
+    construire: creerChewingGum,
+  },
 ]
-const oeuvres = []
 
-function creerOeuvre(numero, x, z, forme) {
+// Pièce 2 : deux œuvres
+const OEUVRES_PIECE_2 = [
+  {
+    titre: 'Convecteur temporel',
+    description:
+      "Premier prototype de machine à voyager dans le temps. Cette année, les premiers tests concluants ont montré que le voyage temporel est possible sans trop de danger. Dans quelques années, la première patrouille temporelle sera formée et retournera dans le passé pour annuler les erreurs de l'humanité. (Source : Nort 19, venu du futur en 2056 en guise de test concluant.)",
+    construire: creerConvecteurTemporel,
+  },
+  {
+    titre: "L'Arbre de vie",
+    description: "Cet arbre n'aurait rien d'intéressant s'il n'était le dernier du système solaire.",
+    construire: creerArbre,
+  },
+]
+
+const oeuvres = []
+const ecriteaux = []
+const RAYON_PILIER = { haut: 0.4, bas: 0.45 } // m, le pilier s'évase vers le bas
+
+/**
+ * Un spot de vitrine invisible au-dessus du pilier : il projette l'ombre de l'œuvre sur le dessus
+ * du pilier, en biais, pour qu'elle se voie bien depuis l'entrée.
+ */
+function eclairerOeuvre(x, z, centrePiece) {
+  const versCentre = new THREE.Vector3(centrePiece.x - x, 0, centrePiece.z - z)
+  if (versCentre.lengthSq() < 0.01) versCentre.set(1, 0, 0) // pilier seul au centre : spot de côté
+  const decalage = versCentre
+    .normalize()
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.6)
+    .multiplyScalar(0.6)
+  const spot = new THREE.SpotLight(0xfff1dd, 20, 0, 0.25, 0.6, 1.5)
+  spot.position.set(x + decalage.x, 2.8, z + decalage.z)
+  spot.target.position.set(x, 1.2, z)
+  spot.castShadow = true
+  spot.shadow.mapSize.set(512, 512)
+  spot.shadow.camera.near = 1
+  spot.shadow.camera.far = 5
+  spot.shadow.bias = -0.0005
+  spot.shadow.normalBias = 0.01
+  scene.add(spot, spot.target)
+}
+
+function creerOeuvre(numero, x, z, centrePiece, { construire, titre, description }) {
   const socle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.35, 0.4, 1, 32),
+    new THREE.CylinderGeometry(RAYON_PILIER.haut, RAYON_PILIER.bas, 1, 32),
     new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 }),
   )
   socle.position.set(x, 0.5, z)
-  const oeuvre = new THREE.Mesh(
-    forme(),
-    new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
-  )
+  const oeuvre = construire()
   oeuvre.position.set(x, 1.4, z)
-  for (const objet of [socle, oeuvre]) objet.castShadow = objet.receiveShadow = true
   scene.add(socle, oeuvre)
-  oeuvres.push({ numero, maillage: oeuvre, socle })
-  return oeuvre
+  oeuvre.traverse((objet) => {
+    if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
+  })
+  socle.castShadow = socle.receiveShadow = true
+  const ecriteau = creerEcriteau(scene, camera, {
+    x,
+    z,
+    rayonHaut: RAYON_PILIER.haut,
+    rayonBas: RAYON_PILIER.bas,
+    titre,
+    description,
+  })
+  ecriteaux.push(ecriteau)
+  if (!vueDuDessus) eclairerOeuvre(x, z, centrePiece)
+  oeuvres.push({ numero, maillage: oeuvre, socle, ecriteau, titre })
 }
 
-module.oeuvres.forEach((piece, indice) =>
-  piece.forEach(({ x, z }, i) => creerOeuvre(indice * 3 + i + 1, x, z, formes[i])),
-)
+module.oeuvres.forEach((piece, indice) => {
+  // Centre de la pièce : la moyenne de ses emplacements
+  const centre = { x: piece.reduce((s, p) => s + p.x, 0) / piece.length, z: piece.reduce((s, p) => s + p.z, 0) / piece.length }
+  piece.forEach(({ x, z }, i) =>
+    creerOeuvre(indice * 3 + i + 1, x, z, centre, (indice === 0 ? OEUVRES_PIECE_1 : OEUVRES_PIECE_2)[i]),
+  )
+})
 
 // Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
 // capté une fois depuis le centre du module, module et œuvres cachés ; en vue du dessus, une pièce neutre.
@@ -82,7 +142,7 @@ if (vueDuDessus) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.6
 } else {
-  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle }) => [maillage, socle])]
+  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle, ecriteau }) => [maillage, socle, ecriteau.groupe])]
   for (const objet of caches) objet.visible = false
   scene.environment = pmrem.fromScene(scene, 0.02, 0.1, 1200, { position: new THREE.Vector3(0, 2, 0) }).texture
   for (const objet of caches) objet.visible = true
@@ -95,17 +155,25 @@ let cameraRendu = camera
 
 // Vue FPS commune : on marche dans les 2 pièces, le sas et le porche
 const fps = vueDuDessus ? null : creerFps({ camera, canvas, limites: module.limites })
-for (const { numero, maillage } of oeuvres) {
-  fps?.rendreInteractif(
-    maillage,
-    () => {
-      const couleur = Math.floor(Math.random() * 0xffffff)
-      maillage.material.color.setHex(couleur)
-      stockage.ecrire(`oeuvre-${numero}`, couleur)
-    },
-    `changer la couleur de l'œuvre ${numero}`,
-  )
+for (const { maillage, socle, ecriteau, titre } of oeuvres) {
+  // E sur l'œuvre ou sur son pilier : agrandit l'écriteau devant le visiteur, E à nouveau le range
+  const libelle = () => (ecriteau.ouvert ? "ranger l'écriteau" : `lire l'écriteau : ${titre}`)
+  const basculer = () => {
+    for (const autre of ecriteaux) if (autre !== ecriteau) autre.fermer()
+    ecriteau.basculer()
+    for (const cible of [maillage, socle]) fps?.rendreInteractif(cible, basculer, libelle())
+  }
+  for (const cible of [maillage, socle]) fps?.rendreInteractif(cible, basculer, libelle())
 }
+
+// Un écriteau ouvert se range avec E, même sans viser le pilier ; il se range aussi quand le visiteur s'éloigne
+const fermerTout = () => ecriteaux.forEach((ecriteau) => ecriteau.fermer())
+function fermerAuClavier(e) {
+  if (e.code !== 'KeyE' || !ecriteaux.some((ecriteau) => ecriteau.ouvert)) return
+  e.stopImmediatePropagation()
+  if (!e.repeat) fermerTout()
+}
+addEventListener('keydown', fermerAuClavier, true)
 
 function redimensionner() {
   renderer.setSize(innerWidth, innerHeight, false)
@@ -124,6 +192,10 @@ function boucle(t) {
   for (const { maillage } of oeuvres) maillage.rotation.y += dt * 0.5
   ciel?.mettreAJour(dt)
   fps?.mettreAJour(dt)
+  for (const ecriteau of ecriteaux) {
+    if (ecriteau.ouvert && ecriteau.distance() > 3.5) ecriteau.fermer()
+    ecriteau.mettreAJour(dt)
+  }
   renderer.render(scene, cameraRendu)
 }
 
@@ -133,6 +205,8 @@ surEntree(() => {
 })
 surSortie(() => {
   renderer.setAnimationLoop(null)
+  removeEventListener('keydown', fermerAuClavier, true)
+  fermerTout()
   fps?.liberer()
 })
 
