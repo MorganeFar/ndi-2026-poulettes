@@ -28,8 +28,8 @@ body {
   background: #000;
 }
 
-/* Vol de navette : recouvre la destination pendant le trajet */
-#navette {
+/* Trajet en rover : recouvre la destination pendant le trajet */
+#rover {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -56,7 +56,7 @@ body {
   pointer-events: none;
 }
 
-/* Panneau de la navette */
+/* Panneau du rover */
 #panneau {
   position: fixed;
   right: 16px;

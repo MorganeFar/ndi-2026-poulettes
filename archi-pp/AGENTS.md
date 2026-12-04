@@ -1,6 +1,6 @@
 # Musée des réussites de l'humanité · 2006–2046
 
-Projet Nuit de l'Info : un musée sur une base lunaire, en Three.js + Vite + JavaScript. Le vocabulaire (pod, pièce, œuvre, labo, navette, partie commune…) est défini dans `GLOSSARY.md` : utilise ces mots-là, dans le code comme dans les échanges.
+Projet Nuit de l'Info : un musée sur une base lunaire, en Three.js + Vite + JavaScript. Le vocabulaire (pod, pièce, œuvre, labo, rover, partie commune…) est défini dans `GLOSSARY.md` : utilise ces mots-là, dans le code comme dans les échanges.
 
 ## Trois territoires
 
@@ -19,11 +19,11 @@ Source unique de ces règles, pour les humains comme pour les agents.
 - **Commandes** : la vue FPS commune (`creerFps`) telle quelle : ZQSD/flèches, souris, E ou clic pour interagir. Les œuvres interactives passent par `fps.rendreInteractif`, et les zones où l'on peut marcher par `limites` (un rectangle par pièce, plus un pour chaque porte). Aucune autre commande.
 - **Cycle de vie** : appeler `pret()` après la première image ; lancer la boucle dans `surEntree`, l'arrêter et appeler `fps.liberer()` dans `surSortie`.
 - **Vue du dessus** : le labo affiche chaque pod avec `?vue=dessus`. Quand `vueDuDessus` (SDK) est vrai, le pod masque son toit (plafonds, linteaux), rend avec `cameraVueDuDessus(scene, aspect)`, sur fond transparent, sans vue FPS, sans tuto ni interface. Le modèle le fait déjà : garde ce comportement en modifiant ton pod.
-- **Numéro** : le préfixe `NN` du dossier fixe la place dans la navette ; il doit être libre.
+- **Numéro** : le préfixe `NN` du dossier fixe la place dans le panneau du rover ; il doit être libre.
 
 ## Règles du labo
 
-- **Contenu** : la base vue du dessus, avec l'aire de la navette au centre et les pods en couronne. Chaque pod est affiché dans sa propre iframe `../pods/<id>/index.html?vue=dessus` : le labo n'importe jamais le code d'un pod. On regarde seulement, sans vue FPS.
+- **Contenu** : la base vue du dessus, avec l'aire du rover au centre et les pods en couronne. Chaque pod est affiché dans sa propre iframe `../pods/<id>/index.html?vue=dessus` : le labo n'importe jamais le code d'un pod. On regarde seulement, sans vue FPS.
 - **Objet connecté** : il viendra plus tard dans le labo, avec des mesures simulées et aucun matériel réel.
 - **Imports** : `three`, `three/addons/…`, `../commun/sdk.js`, `../commun/destinations.js` (en lecture, pour lister les pods), et les fichiers de `labo/`.
 - **Cycle de vie** : comme un pod (`pret`, `surEntree`, `surSortie`).
@@ -37,7 +37,7 @@ Source unique de ces règles, pour les humains comme pour les agents.
 
 ## Créer un pod
 
-`cp -r pods/_modele pods/NN-nom`, puis le titre dans `pod.json`. La navette le trouve toute seule.
+`cp -r pods/_modele pods/NN-nom`, puis le titre dans `pod.json`. Le rover le trouve tout seul.
 
 ## Vérifier
 
