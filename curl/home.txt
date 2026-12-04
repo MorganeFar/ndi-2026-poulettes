@@ -1,4 +1,10 @@
-Bienvenu au musée "X?/FR!^B$Ù5*S8" !
+Bienvenu dans le musée des Poulettes !
 
 Ici vous allez pouvoir découvrire l'histoires de la Terre dans ses dernières décénnies.
 De ses meilleurs années à aujourd'hui.
+
+
+quelques info pour vous aider:
+- pour avoir les url des sous pages a coté de leur nom/possition utiliser l'option '-d "verbose=true"'
+
+bonne visite dans notre musée!

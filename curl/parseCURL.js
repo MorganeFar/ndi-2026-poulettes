@@ -120,8 +120,11 @@ async function tree(chemin, baseUrl = null, urlPath = "") {
     try {
         const infos = await stat(chemin);
         const segments = urlPath.split("/").filter(Boolean);
-        lignes.push({ texte: chemin, url: urlDe(segments, infos.isDirectory()) });
-        if (infos.isDirectory()) await parcourir(chemin, "", segments);
+        if (infos.isDirectory()) {
+            await parcourir(chemin, "", segments);
+        } else {
+            lignes.push({ texte: chemin, url: urlDe(segments, false) });
+        }
     } catch {
         throw new Error(`Dossier introuvable : ${chemin}`);
     }
@@ -142,8 +145,22 @@ async function tree(chemin, baseUrl = null, urlPath = "") {
 // ex. sommet/Salle 1/iphone
 
 // Aucun élément dans l'URL : cat home.txt
-async function getHome() {
-    return readFile("./home.txt", "utf-8");
+async function getHome(verbose = false, baseUrl = null) {
+    let res = "";
+
+    // Splash screen
+    res += await readFile("./home.txt", "utf-8");
+
+    res += "\n\n";
+
+    // List all generated pods
+    res += await tree(
+        GENERATED_DIR,
+        verbose ? baseUrl : null,
+        ""
+    );
+
+    return res;
 }
 
 // /pod : tree du dossier du pod
@@ -238,7 +255,7 @@ async function executer(elements, verbose, baseUrl) {
 
     switch (elements.length) {
         case 0:
-            return getHome();
+            return getHome(verbose, baseUrl);
         case 1:
             return getPod(pod, verbose, baseUrl);
         case 2:
