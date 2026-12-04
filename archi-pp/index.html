@@ -6,10 +6,15 @@
     <title>Musée des réussites de l'humanité · 2006–2046</title>
   </head>
   <body>
-    <!-- Partie commune : destination courante (iframe), trajet en rover, panneau du rover -->
+    <!-- Partie commune : destination courante (iframe), trajet en rover, livre d'or, panneau du rover -->
     <div id="destination"></div>
     <canvas id="rover"></canvas>
     <div id="trajet" hidden></div>
+    <aside id="livre-dor" hidden aria-label="Livre d'or">
+      <strong>Livre d'or</strong>
+      <ol></ol>
+      <small>curl --data-urlencode "message=…" <span class="hote"></span>/api/livre-dor</small>
+    </aside>
     <nav id="panneau" aria-label="Rover">
       <header>
         <strong>Musée des réussites de l'humanité</strong>

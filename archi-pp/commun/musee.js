@@ -3,6 +3,7 @@
 import './style.css'
 import { destinations } from './destinations.js'
 import { creerRover } from './rover.js'
+import { creerLivreDor } from './livre-dor.js'
 
 const ATTENTE_MAX = 5000 // ms : une destination qui ne dit jamais « prêt » s'affiche quand même
 
@@ -11,6 +12,7 @@ const conteneur = document.querySelector('#destination')
 const boutonsRover = document.querySelector('#boutons')
 const indicateur = document.querySelector('#indicateur')
 const trajet = document.querySelector('#trajet')
+const livreDor = creerLivreDor(document.querySelector('#livre-dor'))
 
 let actuelle = null
 let iframe = null
@@ -54,6 +56,7 @@ async function allerA(cible) {
   iframe?.contentWindow?.postMessage({ musee: 'sortie' }, location.origin)
   trajet.textContent = `Rover en route · ${cible.titre}`
   trajet.hidden = false
+  livreDor.afficher()
   await rover.partir(cible)
   iframe?.remove()
 
@@ -72,6 +75,7 @@ async function allerA(cible) {
 
   await rover.arriver()
   trajet.hidden = true
+  livreDor.masquer()
   iframe.contentWindow?.postMessage({ musee: 'entree' }, location.origin)
   iframe.focus()
   enTransition = false
