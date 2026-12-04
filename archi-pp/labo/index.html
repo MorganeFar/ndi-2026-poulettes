@@ -9,8 +9,11 @@
     <body>
         <section id="main">
             <div id="title">
-                <h1>Poste central de sécurité — Musée lunaire</h1>
-                <p id="time"><span id="time_aff"></span> mode : <span id="surveillance">surveillance</span></p>
+                <div>
+                    <h1>Poste central de sécurité — Musée lunaire</h1>
+                    <p id="time"><span id="time_aff"></span> mode : <span id="surveillance">surveillance</span></p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-tuto">Aide</button>
             </div>
             <div id="mc">
                 <div id="map">
@@ -104,10 +107,110 @@
                         <button type="button" class="btn btn-ok" id="btn-fermer-portes" disabled>Fermer les portes</button>
                         <button type="button" class="btn btn-warn" id="btn-enfumer" disabled>Enfumer les pièces</button>
                         <button type="button" class="btn btn-danger" id="btn-gardes" disabled>Envoyer les gardes</button>
+                        <button type="button" class="btn" id="btn-techniciens" disabled>Envoyer les techniciens</button>
                     </div>
+                    <div id="simulation">
+                        <h2>Simulation</h2>
+                        <p id="intrusion-statut" aria-live="polite"></p>
+                    </div>
+                    <section id="journal" aria-labelledby="journal-titre">
+                        <div class="journal-tete">
+                            <h2 id="journal-titre">Journal des événements</h2>
+                            <button type="button" class="btn btn-sm" id="btn-acquitter-tout" disabled>Tout acquitter</button>
+                        </div>
+                        <ol id="journal-liste" aria-live="polite"></ol>
+                    </section>
                 </div>
             </div>
         </section>
+        <!-- écran de fin : affiché quand un pod est détruit (pression < 50 kPa) -->
+        <div id="ecran-vire" role="alertdialog" aria-modal="true" aria-labelledby="vire-titre" aria-describedby="vire-raison" hidden>
+            <div class="vire-panneau">
+                <p class="vire-surtitre">Fin de service</p>
+                <h2 id="vire-titre">Viré</h2>
+                <p id="vire-raison"></p>
+                <dl class="vire-stats">
+                    <div><dt>Temps de service</dt><dd id="vire-duree"></dd></div>
+                    <div><dt>Œuvres volées</dt><dd id="vire-oeuvres"></dd></div>
+                </dl>
+                <button type="button" class="btn btn-danger" id="btn-recommencer">Recommencer</button>
+            </div>
+        </div>
+        <!-- tutoriel : affiché au chargement, la partie commence quand on le ferme -->
+        <div id="tuto" role="dialog" aria-modal="true" aria-labelledby="tuto-titre">
+            <div class="tuto-panneau">
+                <p class="tuto-surtitre">Briefing · <span id="tuto-numero">1 / 5</span></p>
+                <h2 id="tuto-titre">Bienvenue au poste de sécurité</h2>
+
+                <section class="tuto-etape" data-titre="Bienvenue au poste de sécurité">
+                    <p>Vous surveillez le <b>musée lunaire</b> : 5 pods reliés à la surface de la Lune, avec leurs salles d'exposition et leurs œuvres.</p>
+                    <p><b>Votre mission :</b> protéger les œuvres contre les cambrioleurs et garder la pression des pods.</p>
+                    <p class="tuto-alerte">Si la pression d'un pod tombe sous <b>50 kPa</b>, le pod est détruit… et vous êtes <b>viré</b>.</p>
+                </section>
+
+                <section class="tuto-etape" data-titre="Le plan du musée" hidden>
+                    <ul>
+                        <li>Chaque <b>pod</b> affiche son nom et sa pression (normale : 101,3 kPa).</li>
+                        <li><b>Cliquez sur une salle</b> pour la sélectionner : les actions du menu s'appliquent à elle.</li>
+                        <li>Les petits dessins sont les <b>œuvres</b>. Volées, elles deviennent rouges et barrées.</li>
+                        <li>Les <b>portes</b> relient les salles. Cliquez sur une porte pour l'ouvrir ou la fermer.</li>
+                    </ul>
+                    <ul class="tuto-legende" aria-label="Couleurs des portes">
+                        <li><span class="tuto-porte" style="background: #8D97A6"></span>Fermée</li>
+                        <li><span class="tuto-porte" style="background: #F5A524"></span>Ouverte</li>
+                        <li><span class="tuto-porte" style="background: #3DD68C"></span>Verrouillée</li>
+                        <li><span class="tuto-porte" style="background: #FF5A5F"></span>Forcée (cassée)</li>
+                    </ul>
+                </section>
+
+                <section class="tuto-etape" data-titre="Les menaces" hidden>
+                    <h3>Cambrioleurs <span class="tuto-badge">A</span> <span class="tuto-badge tuto-badge-b">B</span></h3>
+                    <ul>
+                        <li>Jusqu'à 2 équipes entrent par les <b>sas extérieurs</b>, passent de salle en salle et volent les œuvres.</li>
+                        <li>Une porte verrouillée les retarde : ils mettent <b>5 s</b> à la forcer, puis elle reste cassée.</li>
+                        <li>Un pod vidé, ils attaquent le pod voisin… ou s'enfuient avec leur butin.</li>
+                    </ul>
+                    <h3>Fuites de pression</h3>
+                    <ul>
+                        <li>Une brèche s'ouvre dans une salle : elle <b>clignote en rouge</b> et la pression du pod baisse.</li>
+                        <li>Vous avez environ <b>20 s</b> avant que le pod ne passe sous 50 kPa.</li>
+                    </ul>
+                </section>
+
+                <section class="tuto-etape" data-titre="Vos actions" hidden>
+                    <dl class="tuto-actions">
+                        <div><dt><span class="tuto-btn tuto-btn-ok">Fermer les portes</span></dt>
+                            <dd>Verrouille les portes de la salle. Bloque les cambrioleurs (5 s pour forcer) et <b>contient une fuite</b>.</dd></div>
+                        <div><dt><span class="tuto-btn tuto-btn-warn">Enfumer</span></dt>
+                            <dd>Salles d'exposition seulement. <b>Ralentit</b> les cambrioleurs. Passe dans la salle voisine par une porte forcée.</dd></div>
+                        <div><dt><span class="tuto-btn tuto-btn-danger">Envoyer les gardes</span></dt>
+                            <dd>Une seule équipe, qui met du temps à arriver. Sur place, elle <b>arrête les cambrioleurs</b> et récupère les œuvres.</dd></div>
+                        <div><dt><span class="tuto-btn">Envoyer les techniciens</span></dt>
+                            <dd>Une seule équipe. Elle <b>répare la fuite</b> de la salle (10 s), puis ses <b>portes forcées</b> (5 s chacune).</dd></div>
+                    </dl>
+                </section>
+
+                <section class="tuto-etape" data-titre="Conseils" hidden>
+                    <ol>
+                        <li><b>Fuite :</b> fermez d'abord les portes de la salle, puis envoyez les techniciens. Si une porte est forcée, la salle ne ferme plus : seuls les techniciens peuvent la réparer.</li>
+                        <li><b>Cambrioleurs :</b> enfumez la salle pour les ralentir le temps que les gardes arrivent. Verrouiller un sas les empêche d'entrer.</li>
+                        <li>Suivez le <b>journal des événements</b> : cliquez sur un événement pour sélectionner sa salle, et acquittez les alertes.</li>
+                    </ol>
+                    <p>Une intrusion commence <b>10 s</b> après le début du service. Bonne chance !</p>
+                </section>
+
+                <div class="tuto-navigation">
+                    <button type="button" class="btn btn-sm" id="tuto-passer">Passer</button>
+                    <div class="tuto-points" aria-hidden="true"></div>
+                    <div class="tuto-boutons">
+                        <button type="button" class="btn btn-sm" id="tuto-precedent">Précédent</button>
+                        <button type="button" class="btn btn-ok" id="tuto-suivant">Suivant</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <script src="index.js"></script>
+        <script src="events.js"></script>
+        <script src="tuto.js"></script>
     </body>
 </html>
