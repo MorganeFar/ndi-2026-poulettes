@@ -6,10 +6,52 @@ const RAFRAICHISSEMENT = 3000 // ms, tant que le livre d'or est affiché
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 
+/** Copie dans le presse-papiers ; repli sur execCommand hors HTTPS/localhost (API clipboard absente). */
+async function copier(texte) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(texte)
+    return
+  }
+  const zone = document.createElement('textarea')
+  zone.value = texte
+  zone.setAttribute('readonly', '')
+  zone.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+  document.body.append(zone)
+  zone.select()
+  try {
+    if (!document.execCommand('copy')) throw new Error('copie refusée')
+  } finally {
+    zone.remove()
+  }
+}
+
+/** Au clic sur `bouton`, copie la commande curl et affiche « Copié ✓ » un instant. */
+function brancherCopie(bouton) {
+  let minuterie = null
+  let texte = null
+  bouton.addEventListener('click', async () => {
+    if (minuterie) return
+    texte = bouton.textContent
+    try {
+      await copier(texte)
+      bouton.textContent = 'Copié ✓'
+      bouton.classList.add('copie')
+    } catch {
+      bouton.textContent = 'Copie impossible'
+    }
+    minuterie = setTimeout(() => {
+      bouton.textContent = texte
+      bouton.classList.remove('copie')
+      minuterie = null
+    }, 1500)
+  })
+}
+
 /** Livre d'or branché sur `element` (#livre-dor) : `afficher()` pendant le trajet, `masquer()` à l'arrivée. */
 export function creerLivreDor(element) {
   const liste = element.querySelector('ol')
   element.querySelector('.hote').textContent = location.origin
+  brancherCopie(element.querySelector('.copier-curl'))
   let visible = false
   let minuterie = null
 

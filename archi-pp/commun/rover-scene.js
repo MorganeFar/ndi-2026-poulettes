@@ -117,7 +117,7 @@ function canvas2d(largeur, hauteur) {
   return Object.assign(document.createElement('canvas'), { width: largeur, height: hauteur })
 }
 
-/** Texture de l'enseigne du sas : « POD 02 » ou « LABO », et le titre de la destination. */
+/** Texture de l'enseigne du sas : « POD 02 » ou « ADMIN », et le titre de la destination. */
 function dessinerEnseigne(contexte, cible) {
   const { width: l, height: h } = contexte.canvas
   contexte.fillStyle = '#0b1118'
@@ -129,7 +129,7 @@ function dessinerEnseigne(contexte, cible) {
   contexte.textBaseline = 'middle'
   contexte.fillStyle = '#ffb347'
   contexte.font = '700 110px ui-monospace, monospace'
-  contexte.fillText(cible?.id === 'labo' ? 'LABO' : `POD ${cible?.numero ?? ''}`, l / 2, h * 0.38)
+  contexte.fillText(cible?.id === 'labo' ? 'ADMIN' : `POD ${cible?.numero ?? ''}`, l / 2, h * 0.38)
   const titre = cible?.titre ?? ''
   let taille = 44
   do {
