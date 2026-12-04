@@ -22,6 +22,7 @@
 // Module : s'abonne au journal de index.js (ecouterJournal) pour réagir à chaque événement.
 
 import { ecouterJournal } from "../index.js";
+import { crier } from "./sons.js";
 
 const MASCOTTE_TAILLE = 200;     // affichage en px : GIF de 100 px agrandis x2 (net en pixel art)
 const MASCOTTE_DUREE_S = 5;      // durée d'une réaction avant le retour au calme
@@ -33,6 +34,39 @@ const MASCOTTE_ENNUI_S_INSUPPORTABLE = [2, 6];   // niveau "insupportable" : pre
 //   normal : comportement habituel
 //   insupportable : réagit à tous les événements (même les infos) et s'ennuie sans arrêt
 let niveauInteraction = "normal";
+
+// RÉGLAGE DE LA POULE, gardé d'une visite à l'autre dans un seul cookie "musee_labo_mascotte"
+// (préfixé par la destination pour ne pas gêner les pods, qui partagent l'origine), valable 1 an, SameSite=Lax.
+// Valeur : le niveau, de 0 (silencieuse) à 2 (bruyante) : 0 = aucun, 1 = normal, 2 = insupportable.
+const MASCOTTE_COOKIE = "musee_labo_mascotte";
+const MASCOTTE_COOKIE_DUREE_S = 365 * 24 * 3600;
+const MASCOTTE_NIVEAUX_VALIDES = ["aucun", "normal", "insupportable"];   // indice = valeur du cookie
+
+function lireCookie(nom) {
+    const ligne = document.cookie.split("; ").find((c) => c.startsWith(`${nom}=`));
+    return ligne ? ligne.slice(nom.length + 1) : null;
+}
+function ecrireCookie(nom, valeur) {
+    document.cookie = `${nom}=${valeur}; max-age=${MASCOTTE_COOKIE_DUREE_S}; path=/; SameSite=Lax`;
+}
+// "0" / "1" / "2" -> nom du niveau (ou undefined si absent ou invalide)
+const niveauDuChiffre = (chiffre) => (/^[012]$/.test(chiffre ?? "") ? MASCOTTE_NIVEAUX_VALIDES[Number(chiffre)] : undefined);
+
+function lireReglages() {
+    return { niveau: niveauDuChiffre(lireCookie(MASCOTTE_COOKIE)) };
+}
+function enregistrerReglages() {
+    ecrireCookie(MASCOTTE_COOKIE, MASCOTTE_NIVEAUX_VALIDES.indexOf(niveauInteraction));
+}
+// ancien second cookie (niveau d'avant le mode muet) : supprimé
+document.cookie = "musee_labo_mascotte_avant_mute=; max-age=0; path=/";
+
+// au chargement : on reprend le niveau enregistré s'il est valide
+const reglagesEnregistres = lireReglages();
+if (MASCOTTE_NIVEAUX_VALIDES.includes(reglagesEnregistres.niveau)) niveauInteraction = reglagesEnregistres.niveau;
+// niveau à retrouver quand on enlève le mode muet (touche M) : gardé pendant la visite seulement ;
+// si la page s'ouvre en mode muet, M ramène au niveau normal
+let niveauAvantMute = niveauInteraction === "aucun" ? "normal" : niveauInteraction;
 
 // animations d'ennui : jouées une fois (durée d'une boucle du GIF, ou deux si elle est courte),
 // puis retour au calme ; jamais deux fois la même de suite
@@ -74,7 +108,7 @@ const MASCOTTE_PODS = { alpha: "alpha", "bêta": "beta", beta: "beta", gamma: "g
 //   - au survol de la poule, 3 boutons à icônes pour régler son niveau d'interaction
 const ICONE_HP = '<path d="M11 5 6 9H3v6h3l5 4z"/>';   // haut-parleur
 const NIVEAUX_INTERACTION = [
-    { id: "aucun", nom: "Mascotte silencieuse : aucune réaction",
+    { id: "aucun", nom: "Mascotte silencieuse : aucune réaction (touche M)",
       icone: ICONE_HP + '<path d="m16 9 5 6M21 9l-5 6"/>' },
     { id: "normal", nom: "Mascotte normale",
       icone: ICONE_HP + '<path d="M15.5 8.5a5 5 0 0 1 0 7"/>' },
@@ -129,6 +163,7 @@ function animerMascotte(etat, gif = MASCOTTE_ETATS[etat].gif, duree = MASCOTTE_E
     // chemin relatif au module (new URL + import.meta.url) : Vite copie les GIF dans le build
     const src = new URL(`./${gif}`, import.meta.url).href;
     if (mascotteImage.src !== src) mascotteImage.src = src;
+    jouerSon(etat, gif);
 
     clearTimeout(mascotteMinuteur);
     // hors ennui : plus de séquence en cours, poule de nouveau tournée vers la droite
@@ -188,6 +223,28 @@ function jouerEtapeEnnui() {
     const etape = suiteEnnui.shift();
     retournerMascotte(etape.miroir);
     animerMascotte("ennui", etape.gif, etape.duree);
+}
+
+// ---------- sons ----------
+// cri joué à chaque changement d'animation (mascotte/sons.js, gloussements synthétisés).
+// Muette au niveau "aucun" (touche M) ; au niveau "normal", elle glousse 1 fois sur 3 quand elle s'ennuie ;
+// au niveau "insupportable", à chaque fois.
+const MASCOTTE_SONS = {
+    presentation: "glousse",
+    attention: "interpelle",
+    alerte: "alerte",
+    content: "content",
+    caresse: "content",
+    oeuf: "oeuf",
+    fin: "triste",
+    ennui: "glousse",
+};
+function jouerSon(etat, gif) {
+    if (niveauInteraction === "aucun" && etat !== "fin") return;
+    if (etat === "ennui" && niveauInteraction === "normal" && Math.random() > 1 / 3) return;
+    // poule énervée (alerte critique sans GIF propre au pod : vol, effraction…) : cri énervé
+    if (gif === MASCOTTE_ETATS.alerte.gif) return crier("enervee");
+    if (MASCOTTE_SONS[etat]) crier(MASCOTTE_SONS[etat]);
 }
 
 // ---------- réactions au journal ----------
@@ -276,7 +333,9 @@ mascotteTitreObserveur.observe(mascotte, { attributes: true, attributeFilter: ["
 const boutonsNiveau = [...mascotte.querySelectorAll(".mascotte-niveau")];
 
 function choisirNiveau(id) {
+    if (id !== "aucun") niveauAvantMute = id;
     niveauInteraction = id;
+    enregistrerReglages();
     boutonsNiveau.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.niveau === id)));
     // repart du calme pour appliquer le nouveau rythme (sauf pendant une alerte)
     const actuel = mascotte.dataset.animation || "repos";
@@ -284,6 +343,16 @@ function choisirNiveau(id) {
 }
 boutonsNiveau.forEach((b) => b.addEventListener("click", () => choisirNiveau(b.dataset.niveau)));
 boutonsNiveau.find((b) => b.dataset.niveau === niveauInteraction).setAttribute("aria-pressed", "true");
+
+// touche M : mode muet (niveau "aucun") <-> niveau d'avant, enregistré comme les boutons.
+// Ignorée avec Ctrl / Cmd / Alt (raccourcis du navigateur) et pendant une saisie de texte.
+document.addEventListener("keydown", (e) => {
+    if (e.key !== "m" && e.key !== "M") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const cible = e.target;
+    if (cible.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(cible.tagName)) return;
+    choisirNiveau(niveauInteraction === "aucun" ? niveauAvantMute : "aucun");
+});
 
 // ---------- place sur l'écran ----------
 // En bas à gauche de l'écran principal (#main), limité à la partie visible de la fenêtre

@@ -183,7 +183,21 @@ function salleIsolee(salle) {
 }
 
 // un pas de simulation : baisse si une fuite est ouverte, sinon remontée vers la normale
+// PAUSE (console uniquement : pause() / reprendre()) : fige les menaces (fuites et intrusions, ici et dans events.js) :
+// la pression ne bouge plus, aucune nouvelle fuite ni équipe, les équipes en place attendent,
+// et le compte à rebours de l'intrusion s'arrête (rien ne démarre pendant la pause).
+// Les équipes du joueur (gardes, techniciens) et la fumée continuent.
+export let simulationEnPause = false;
+
+export function basculerPause(enPause = !simulationEnPause) {
+    if (enPause === simulationEnPause) return;
+    simulationEnPause = enPause;
+    journal("info", enPause ? "Simulation en pause : fuites et intrusions figées" : "Simulation reprise", null);
+    document.dispatchEvent(new CustomEvent("labo:pause", { detail: { enPause } }));
+}
+
 function pasFuite(id, nomHpa) {
+    if (simulationEnPause) return;   // pause : la pression reste où elle est
     const facteur = Math.exp(-(CHUTE_PAS_MS / 1000) / CHUTE_TAU_S);
     let ouvertes = 0;
 
@@ -241,6 +255,7 @@ PODS_IDS.forEach((id, i) => {
                     journal("info", "Fuite réparée", salle);
                 }
                 afficherSalle(salle);
+                afficherActions();   // libellé du bouton "Simuler une fuite" à jour
 
                 if (!minuteursFuite[id]) {
                     minuteursFuite[id] = setInterval(() => pasFuite(id, nomHpa), CHUTE_PAS_MS);
@@ -270,6 +285,7 @@ const btnPortes = document.getElementById("btn-fermer-portes");
 const btnFumee = document.getElementById("btn-enfumer");
 const btnGardes = document.getElementById("btn-gardes");
 const btnTechniciens = document.getElementById("btn-techniciens");
+const btnSimulerFuite = document.getElementById("btn-simuler-fuite");
 const texteSalle = document.getElementById("salle-choisie");
 
 function nomSalle(salle) {
@@ -398,6 +414,10 @@ function tousActifs(cle) {
 // met à jour le menu Actions d'après les salles sélectionnées
 function afficherActions() {
     const nb = sallesChoisies.size;
+    // simulation : ouvrir (ou arrêter) une fuite dans la salle sélectionnée
+    btnSimulerFuite.disabled = nb === 0;
+    btnSimulerFuite.textContent = nb && salleEnFuite([...sallesChoisies][0]) ? "Arrêter la fuite simulée" : "Simuler une fuite";
+    btnSimulerFuite.title = nb ? "" : "Cliquez sur une salle pour y simuler une fuite";
     [btnPortes, btnFumee, btnGardes, btnTechniciens].forEach((b) => { b.disabled = nb === 0; });
     // fumée : seulement pour une salle d'exposition
     btnFumee.disabled = nb === 0 || ![...sallesChoisies].every(estExposition);
@@ -827,6 +847,15 @@ btnFumee.addEventListener("click", () => basculer("enfumee"));
 btnGardes.addEventListener("click", () => basculer("gardes"));
 btnTechniciens.addEventListener("click", () => basculer("techniciens"));
 
+// SIMULATION : fuite dans la salle sélectionnée (même effet que pod_X_salleY_chute = true dans la console)
+btnSimulerFuite.addEventListener("click", () => {
+    const salle = [...sallesChoisies][0];
+    if (!salle) return;
+    const variable = variableFuite(salle);
+    window[variable] = !window[variable];   // le setter écrit le journal et lance la baisse de pression
+    afficherActions();
+});
+
 // Pression des pods : affiche une valeur en hPa sous forme de kPa dans le bandeau du pod
 // (appelée par le setter de pod_X_hpa à chaque changement)
 function afficherPression(id, hpa) {
@@ -881,3 +910,9 @@ function podDetruit(id, kpa) {
 document.getElementById("btn-recommencer").addEventListener("click", () => location.reload());
 
 journal("info", "Surveillance démarrée — base fermée au public", null);
+
+// pause accessible uniquement dans la console du navigateur (le code est en modules)
+Object.assign(window, {
+    pause: () => basculerPause(true),
+    reprendre: () => basculerPause(false),
+});
