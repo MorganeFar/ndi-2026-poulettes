@@ -1,0 +1,10 @@
+{
+  "id": "metal_plate_02",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/metal_plate_02",
+  "license": "CC0",
+  "maps": {
+    "nor_gl": "metal_plate_02_nor_gl_1k.jpg",
+    "arm": "metal_plate_02_arm_1k.jpg"
+  }
+}

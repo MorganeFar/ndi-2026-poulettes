@@ -5,8 +5,12 @@
 // Le chargement de la destination a une durée inconnue : tant qu'elle charge, le rover approche
 // du pod en ralentissant sans jamais l'atteindre ; quand elle est prête, il finit l'approche
 // et le sas s'ouvre.
+//
+// Sol, rochers, piste, coques et rover portent des matières Poly Haven (matieres.js) : la scène attend
+// qu'elles soient chargées avant de compiler et de dessiner son premier trajet.
 
 import * as THREE from 'three'
+import { MATIERES, habiller } from './matieres.js'
 
 const PAS_MAX = 0.2 // s : après un gel, le rover reprend presque où il était au lieu de sauter plus loin
 const GARDE = 50 // ms : sans requestAnimationFrame depuis ce délai, l'image est dessinée par un timer
@@ -36,14 +40,16 @@ function hauteur(x, z) {
   return relief * Math.min(horsPiste, horsPod)
 }
 
-function modeleRover() {
-  const blanc = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, metalness: 0.3, roughness: 0.5 })
+function modeleRover(chargements) {
+  const blanc = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, metalness: 0.3, roughness: 0.75 })
   const gris = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.8 })
   const pneu = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 1, flatShading: true })
   const orange = new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0x663300 })
   const vitre = new THREE.MeshStandardMaterial({ color: 0x0d1a26, metalness: 0.8, roughness: 0.15 })
   const solaire = new THREE.MeshStandardMaterial({ color: 0x1a2a5a, metalness: 0.6, roughness: 0.3 })
   const phare = new THREE.MeshBasicMaterial({ color: 0xfff4d6 })
+  // Le blanc de la carrosserie garde sa couleur, avec le relief des plaques ; la parabole (clonée) reste lisse
+  chargements.push(habiller(blanc, MATIERES.plaques))
 
   const rover = new THREE.Group()
   const piece = (geometrie, materiau, x, y, z) => {
@@ -141,6 +147,8 @@ function dessinerEnseigne(contexte, cible) {
  */
 export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio, surPremiereImage, surArrivee }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  const anisotropie = renderer.capabilities.getMaxAnisotropy()
+  const chargements = [] // promesses des matières, attendues avant le premier rendu
 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x000004)
@@ -159,17 +167,24 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
   const position = geometrieSol.attributes.position
   for (let i = 0; i < position.count; i++) position.setY(i, hauteur(position.getX(i), position.getZ(i)))
   geometrieSol.computeVertexNormals()
-  scene.add(
-    new THREE.Mesh(geometrieSol, new THREE.MeshStandardMaterial({ color: 0x8c8c8c, roughness: 1, flatShading: true })),
-  )
+  // Le régolithe est beige : la couleur du matériau (au-delà de 1, en linéaire) le ramène au gris lunaire
+  const materiauSol = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(1.25, 1.38, 1.6),
+    roughness: 1,
+    flatShading: true,
+  })
+  chargements.push(habiller(materiauSol, MATIERES.regolithe, { largeur: 500, anisotropie }))
+  scene.add(new THREE.Mesh(geometrieSol, materiauSol))
 
   // Rochers, hors de la piste et du pod
   const geometrieRocher = new THREE.DodecahedronGeometry(1, 0)
-  const rochers = new THREE.InstancedMesh(
-    geometrieRocher,
-    new THREE.MeshStandardMaterial({ color: 0x77777a, roughness: 1, flatShading: true }),
-    160,
-  )
+  const materiauRocher = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(1.05, 1.15, 1.35),
+    roughness: 1,
+    flatShading: true,
+  })
+  chargements.push(habiller(materiauRocher, MATIERES.regolithe, { largeur: 1.5 }))
+  const rochers = new THREE.InstancedMesh(geometrieRocher, materiauRocher, 160)
   const placement = new THREE.Object3D()
   for (let i = 0; i < rochers.count; ) {
     const x = (Math.random() - 0.5) * 260
@@ -185,10 +200,9 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
   scene.add(rochers)
 
   // Piste balisée jusqu'au sas
-  const piste = new THREE.Mesh(
-    new THREE.PlaneGeometry(5, LONGUEUR + 30),
-    new THREE.MeshStandardMaterial({ color: 0x5c5c5f, roughness: 1 }),
-  )
+  const materiauPiste = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
+  chargements.push(habiller(materiauPiste, MATIERES.beton, { largeur: 5, hauteur: LONGUEUR + 30, anisotropie }))
+  const piste = new THREE.Mesh(new THREE.PlaneGeometry(5, LONGUEUR + 30), materiauPiste)
   piste.rotation.x = -Math.PI / 2
   piste.position.set(0, 0.02, -(LONGUEUR + 30) / 2 + 20)
   scene.add(piste)
@@ -207,11 +221,18 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
   }
 
   // Le pod de destination, sas face à la piste, et d'autres modules de la base au loin
+  // Coques et sas : blancs, avec le relief et la rugosité de plaques de métal
   const materiaux = {
-    coque: new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 0.3, roughness: 0.55 }),
+    coque: new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 0.3, roughness: 0.85 }),
+    sas: new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 0.3, roughness: 0.85 }),
     dome: new THREE.MeshStandardMaterial({ color: 0xb8c2cc, metalness: 0.5, roughness: 0.35 }),
     lumiere: new THREE.MeshBasicMaterial({ color: 0xffb347 }),
   }
+  // Le mur du module est un cylindre : ses UV font le tour (2πR) et la hauteur (4 m)
+  chargements.push(
+    habiller(materiaux.coque, MATIERES.plaques, { largeur: 2 * Math.PI * RAYON_POD, hauteur: 4, anisotropie }),
+    habiller(materiaux.sas, MATIERES.plaques, { largeur: 4, hauteur: 4 }),
+  )
   const pod = creerModule(materiaux)
   pod.position.copy(CENTRE_POD)
   scene.add(pod)
@@ -229,11 +250,12 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
   }
 
   const avantSas = RAYON_POD + 0.5 // façade du sas, dans le repère du pod
-  const sas = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 3), materiaux.coque)
+  const sas = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 3), materiaux.sas)
   sas.position.set(0, 1.9, avantSas - 1.5)
   const interieur = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }))
   interieur.position.set(0, 1.6, avantSas - 0.3)
-  const materiauBattant = new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.6, roughness: 0.4 })
+  const materiauBattant = new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.6, roughness: 0.6 })
+  chargements.push(habiller(materiauBattant, MATIERES.plaques, { largeur: 1.5, hauteur: 3 }))
   const battants = [-1, 1].map((cote) => {
     const battant = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3, 0.1), materiauBattant)
     battant.position.set(cote * 0.75, 1.6, avantSas + 0.05)
@@ -271,7 +293,7 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
   )
   scene.add(terre)
 
-  const { rover, roues } = modeleRover()
+  const { rover, roues } = modeleRover(chargements)
   scene.add(rover)
 
   function redimensionner(l, h, r) {
@@ -337,7 +359,11 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
       THREE.MathUtils.lerp(3.4, 2.4, recentrage),
       -distance + THREE.MathUtils.lerp(8, 6, recentrage),
     )
-    regardCamera.set(0, THREE.MathUtils.lerp(1.6, 3.8, recentrage), THREE.MathUtils.lerp(-distance - 8, Z_SAS, recentrage))
+    regardCamera.set(
+      0,
+      THREE.MathUtils.lerp(1.6, 3.8, recentrage),
+      THREE.MathUtils.lerp(-distance - 8, Z_SAS, recentrage),
+    )
     camera.lookAt(regardCamera)
 
     ciel.position.copy(camera.position)
@@ -379,15 +405,25 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
     }, GARDE)
   }
   function arreter() {
+    enAttente = false
     enMarche = false
     clearInterval(garde)
     garde = null
   }
 
-  // Compile les shaders d'avance : le premier trajet n'a plus à le faire
+  // Compile les shaders d'avance, une fois les matières posées : le premier trajet n'a plus à le faire.
+  // Un trajet demandé pendant le chargement part à la fin de celui-ci (rover.js n'attend pas plus
+  // d'ATTENTE_IMAGE_MAX). Une matière qui ne se charge pas est signalée, la scène part sans elle.
+  let matieresPretes = false
+  let enAttente = false // un trajet demandé avant la fin du chargement
   dessinerEnseigne(contexteEnseigne, null)
-  renderer.compile(scene, camera)
-  renderer.render(scene, camera)
+  Promise.allSettled(chargements).then((resultats) => {
+    for (const r of resultats) if (r.status === 'rejected') console.warn('[rover] matière non chargée', r.reason)
+    matieresPretes = true
+    renderer.compile(scene, camera)
+    renderer.render(scene, camera)
+    if (enAttente) demarrer()
+  })
 
   return {
     taille: redimensionner,
@@ -403,7 +439,8 @@ export function creerSceneRover({ canvas, largeur, hauteur: hauteurEcran, ratio,
       premiereImage = false
       arriveeSignalee = false
       for (const roue of roues) roue.rotation.x = 0
-      demarrer()
+      if (matieresPretes) demarrer()
+      else enAttente = true
     },
     /** La destination est prête : finit l'approche (après au moins TRAJET_MINI de route). */
     arriver() {

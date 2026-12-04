@@ -1,25 +1,28 @@
 // Dehors : le sol lunaire, ses crateres et ses rochers, et le rover garé devant la porte vitrée du sas.
-// Tout est généré dans le code (aucun asset). À ne pas ajouter en vue du dessus :
-// la caméra du dessus se cadre sur toute la scène.
+// Relief, cratères et rover sont générés dans le code ; le sol et les rochers portent le régolithe
+// de Poly Haven (textures.js). À ne pas ajouter en vue du dessus : la caméra du dessus se cadre sur toute la scène.
 
 import * as THREE from 'three'
 import { fbm, hasard } from './bruit.js'
+import { MATIERES, chargerMatiere } from './textures.js'
 
 const RAYON_SOL = 500 // m, au-delà on ne voit plus que l'horizon
 const ZONE_PLATE = 11 // m autour du centre du module : sol plat, sous le plancher
 const NIVEAU = -0.05 // m, le sol est juste sous le plancher du module
 
-export function creerExterieur() {
+export function creerExterieur(renderer) {
   const groupe = new THREE.Group()
   const crateres = creerCrateres()
   const altitude = (x, z) => altitudeSol(x, z, crateres)
-  const sol = creerSol(altitude)
+  // Une tuile de régolithe tous les 3,1 m : les UV du sol sont en mètres, ceux des rochers font 1 par rocher
+  const regolithe = chargerMatiere(MATIERES.regolithe, renderer.capabilities.getMaxAnisotropy())
+  const sol = creerSol(altitude, regolithe)
   sol.receiveShadow = true // l'ombre du module tombe dehors
   const rover = creerRover()
   rover.traverse((objet) => {
     if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
   })
-  groupe.add(sol, creerRochers(altitude), rover)
+  groupe.add(sol, creerRochers(altitude, regolithe), rover)
   return { groupe }
 }
 
@@ -58,11 +61,12 @@ function altitudeSol(x, z, crateres) {
 }
 
 /** Grille polaire : fine près du module, de plus en plus large vers l'horizon. */
-function creerSol(altitude) {
+function creerSol(altitude, regolithe) {
   const anneaux = 150
   const secteurs = 180
   const positions = []
   const couleurs = []
+  const uvs = [] // en mètres, pour répéter le régolithe
   for (let i = 0; i <= anneaux; i++) {
     // Le premier anneau n'est pas de rayon nul, pour ne pas avoir de triangles aplatis en un point
     const r = RAYON_SOL * ((i + 0.5) / (anneaux + 0.5)) ** 2.2
@@ -71,6 +75,7 @@ function creerSol(altitude) {
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
       positions.push(x, altitude(x, z), z)
+      uvs.push(x, -z)
       const gris = 0.42 + fbm(x * 0.05, 9, z * 0.05, 3) * 0.22
       couleurs.push(gris, gris, gris * 0.97)
     }
@@ -88,6 +93,7 @@ function creerSol(altitude) {
   const geometrie = new THREE.BufferGeometry()
   geometrie.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometrie.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3))
+  geometrie.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
   geometrie.setIndex(indices)
   geometrie.computeVertexNormals()
   return new THREE.Mesh(
@@ -95,15 +101,27 @@ function creerSol(altitude) {
     // Normales lisses, pas de flatShading : ce dernier calcule la normale à l'écran, et sur les minuscules
     // triangles du centre, vus d'en haut lors de la capture des reflets (main.js), il donne NaN,
     // ce qui noircit tous les matériaux
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
+    // Les couleurs des sommets gardent les variations à grande échelle ; le régolithe, sombre et beige,
+    // est ramené au gris d'avant par la couleur du matériau (au-delà de 1, en linéaire)
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 1,
+      color: new THREE.Color(4.6, 5, 5.6),
+      ...regolithe,
+    }),
   )
 }
 
-function creerRochers(altitude) {
+function creerRochers(altitude, regolithe) {
   const nombre = 260
   const rochers = new THREE.InstancedMesh(
     new THREE.DodecahedronGeometry(1, 0),
-    new THREE.MeshStandardMaterial({ color: 0x77767a, roughness: 1, flatShading: true }),
+    new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0.85, 0.95, 1.15),
+      roughness: 1,
+      flatShading: true,
+      ...regolithe,
+    }),
     nombre,
   )
   const aleatoire = suite(23)

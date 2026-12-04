@@ -14,6 +14,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { creerModule } from './module.js'
 import { creerCiel } from './ciel.js'
 import { creerExterieur } from './exterieur.js'
+import { matieresPretes } from './textures.js'
 import pod from './pod.json'
 
 document.title = pod.titre
@@ -44,7 +45,7 @@ camera.position.copy(module.depart)
 // Le ciel et le dehors n'existent pas en vue du dessus : la caméra du dessus se cadre sur toute la scène
 const ciel = vueDuDessus ? null : creerCiel()
 if (ciel) scene.add(ciel.groupe)
-if (!vueDuDessus) scene.add(creerExterieur().groupe)
+if (!vueDuDessus) scene.add(creerExterieur(renderer).groupe)
 
 // Les œuvres : chacune se souvient de sa couleur (stockage du SDK)
 const formes = [
@@ -74,6 +75,9 @@ function creerOeuvre(numero, x, z, forme) {
 module.oeuvres.forEach((piece, indice) =>
   piece.forEach(({ x, z }, i) => creerOeuvre(indice * 3 + i + 1, x, z, formes[i])),
 )
+
+// Les matières Poly Haven (sols, régolithe) doivent être là avant les reflets et la première image
+await matieresPretes()
 
 // Reflets (scene.environment) : pendant la visite, le métal et la verrière reflètent le vrai dehors,
 // capté une fois depuis le centre du module, module et œuvres cachés ; en vue du dessus, une pièce neutre.
