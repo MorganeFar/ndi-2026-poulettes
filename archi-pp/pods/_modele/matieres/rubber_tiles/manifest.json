@@ -1,0 +1,10 @@
+{
+  "id": "rubber_tiles",
+  "resolution": "1k",
+  "source": "https://polyhaven.com/a/rubber_tiles",
+  "license": "CC0",
+  "maps": {
+    "nor_gl": "rubber_tiles_nor_gl_1k.jpg",
+    "arm": "rubber_tiles_arm_1k.jpg"
+  }
+}

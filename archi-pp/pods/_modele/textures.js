@@ -1,29 +1,122 @@
-// Les matières du module, générées dans le code (aucun fichier) : panneaux, isolant, dalles, tôle,
-// métal brossé, bandes de danger, métal poli.
-//
-// Chaque texture se calcule pixel par pixel à partir d'une « hauteur » (0 à 1) donnée en mètres
-// dans une tuile : on en tire la couleur, le relief (normalMap) et la rugosité (roughnessMap).
+// Les matières du module et du dehors, de deux sortes :
+// - générées dans le code : panneaux, isolant, métal brossé, bandes de danger, métal poli.
+//   Chaque texture se calcule pixel par pixel à partir d'une « hauteur » (0 à 1) donnée en mètres
+//   dans une tuile : on en tire la couleur, le relief (normalMap) et la rugosité (roughnessMap) ;
+// - photographiées, de Poly Haven (CC0), rangées dans matieres/<id>/ : dalles en caoutchouc, tôle larmée,
+//   régolithe du sol lunaire. Elles se chargent après coup : attendre matieresPretes() avant le premier rendu.
 // Les UV des géométries sont en mètres (voir uvBoite, uvEchelle) : repeat = 1 / taille de la tuile.
 
 import * as THREE from 'three'
 import { hasard } from './bruit.js'
 
 /**
+ * Les matières Poly Haven : taille réelle d'une tuile (m) et cartes. diffuse (couleur, sRGB), nor_gl (relief,
+ * convention OpenGL), arm (R = occlusion, G = rugosité, B = métal : les canaux que lit three.js).
+ * Sans diffuse, la couleur du matériau reste unie ; `gris` passe la diffuse en gris clair, pour que la couleur
+ * du matériau la teinte. Les chemins sont écrits en entier : Vite ne retrouve les fichiers que dans des
+ * `new URL` littéraux.
+ */
+export const MATIERES = {
+  caoutchouc: {
+    metres: 2,
+    normalMap: new URL('./matieres/rubber_tiles/rubber_tiles_nor_gl_1k.jpg', import.meta.url),
+    arm: new URL('./matieres/rubber_tiles/rubber_tiles_arm_1k.jpg', import.meta.url),
+  },
+  larmee: {
+    metres: 0.5,
+    map: new URL('./matieres/metal_plate/metal_plate_diffuse_1k.jpg', import.meta.url),
+    gris: true,
+    normalMap: new URL('./matieres/metal_plate/metal_plate_nor_gl_1k.jpg', import.meta.url),
+    arm: new URL('./matieres/metal_plate/metal_plate_arm_1k.jpg', import.meta.url),
+  },
+  regolithe: {
+    metres: 3.1,
+    map: new URL('./matieres/moon_01/moon_01_diffuse_1k.jpg', import.meta.url),
+    normalMap: new URL('./matieres/moon_01/moon_01_nor_gl_1k.jpg', import.meta.url),
+    arm: new URL('./matieres/moon_01/moon_01_arm_1k.jpg', import.meta.url),
+  },
+}
+
+const chargeur = new THREE.ImageLoader()
+const chargements = []
+
+/** Résout quand toutes les matières Poly Haven demandées jusqu'ici sont posées ; une image manquante est signalée. */
+export async function matieresPretes() {
+  for (const r of await Promise.allSettled(chargements)) {
+    if (r.status === 'rejected') console.warn('[pod] matière non chargée', r.reason)
+  }
+}
+
+/**
+ * Les cartes d'une matière Poly Haven (une entrée de MATIERES), à étaler dans les options d'un MeshStandardMaterial.
+ * Les textures sont rendues tout de suite et leurs images arrivent ensuite (voir matieresPretes).
+ */
+export function chargerMatiere({ metres, map, gris, normalMap, arm }, anisotropie = 1) {
+  const carte = (url, { srgb = false, enGris = false } = {}) => {
+    const t = new THREE.Texture()
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.repeat.set(1 / metres, 1 / metres)
+    t.anisotropy = anisotropie
+    chargements.push(
+      chargeur.loadAsync(url.href).then((image) => {
+        t.image = enGris ? versGris(image) : image
+        t.needsUpdate = true
+      }),
+    )
+    return t
+  }
+  const cartes = { normalMap: carte(normalMap) }
+  if (map) cartes.map = carte(map, { srgb: true, enGris: gris })
+  cartes.aoMap = cartes.roughnessMap = cartes.metalnessMap = carte(arm)
+  return cartes
+}
+
+/**
+ * Une photo passée en gris clair (moyenne ≈ `moyenne`, contrastes multipliés par `contraste`),
+ * comme les motifs calculés : la couleur du matériau la teinte.
+ */
+function versGris(image, moyenne = 0.75, contraste = 1.6) {
+  const canvas = document.createElement('canvas')
+  canvas.width = image.width
+  canvas.height = image.height
+  const contexte = canvas.getContext('2d')
+  contexte.drawImage(image, 0, 0)
+  const pixels = contexte.getImageData(0, 0, canvas.width, canvas.height)
+  const d = pixels.data
+  const luminance = new Float32Array(d.length / 4)
+  let somme = 0
+  for (let i = 0; i < luminance.length; i++) {
+    luminance[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]
+    somme += luminance[i]
+  }
+  const moyenneImage = somme / luminance.length
+  for (let i = 0; i < luminance.length; i++) {
+    const v = moyenne * 255 + (luminance[i] - moyenneImage) * contraste
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v // Uint8ClampedArray : borné à 0–255
+  }
+  contexte.putImageData(pixels, 0, 0)
+  return canvas
+}
+
+/**
  * Crée les matériaux partagés du module. À appeler une fois.
  * `dalle`, `tole` et `brosse` prennent une couleur de teinte (un matériau par couleur, textures partagées).
+ * `dalle` et `tole` viennent de Poly Haven : attendre matieresPretes() avant le premier rendu.
  */
 export function creerMateriaux(renderer) {
   const anisotropie = renderer.capabilities.getMaxAnisotropy()
   const cartes = {
     panneau: fabriquer({ pixels: 512, metres: 1.2, relief: 0.004, ...PANNEAU }),
     isolant: fabriquer({ pixels: 256, metres: 0.4, relief: 0.012, ...ISOLANT }),
-    dalle: fabriquer({ pixels: 512, metres: 1.2, relief: 0.002, anisotropie, ...DALLE }),
-    tole: fabriquer({ pixels: 256, metres: 0.3, relief: 0.0025, anisotropie, ...TOLE }),
+    // Dalles en caoutchouc : seulement le relief et la rugosité, la couleur de la zone reste unie
+    dalle: chargerMatiere(MATIERES.caoutchouc, anisotropie),
+    tole: chargerMatiere(MATIERES.larmee, anisotropie),
     brosse: fabriquer({ pixels: 256, metres: 0.5, relief: 0.0004, ...BROSSE }),
     danger: fabriquer({ pixels: 128, metres: 0.4, relief: 0, ...DANGER }),
   }
-  const materiau = (c, options = {}) =>
-    new THREE.MeshStandardMaterial({ map: c.map, normalMap: c.normalMap, roughnessMap: c.roughnessMap, roughness: 1, ...options })
+  // Les cartes absentes (null ou undefined) sont ignorées ; métal et rugosité multiplient leurs cartes
+  const materiau = (c, options = {}) => new THREE.MeshStandardMaterial({ ...c, roughness: 1, ...options })
   const teinte = (c, options) => {
     const cache = new Map()
     return (couleur = 0xffffff) => {
@@ -36,7 +129,7 @@ export function creerMateriaux(renderer) {
     isolant: materiau(cartes.isolant, { side: THREE.DoubleSide }),
     danger: materiau(cartes.danger),
     dalle: teinte(cartes.dalle),
-    tole: teinte(cartes.tole, { metalness: 0.75 }),
+    tole: teinte(cartes.tole, { metalness: 1 }), // la carte dit où la peinture est usée jusqu'au métal
     brosse: teinte(cartes.brosse, { metalness: 0.8 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xd5d9de, metalness: 0.9, roughness: 0.25 }),
   }
@@ -114,45 +207,6 @@ const ISOLANT = {
     return [226 * f, 221 * f, 207 * f]
   },
   rugosite: () => 0.92,
-}
-
-// Dalles de sol de 0,6 m, presque blanches : la couleur du matériau les teinte
-const DALLE = {
-  hauteur(x, y) {
-    const lx = x % 0.6
-    const ly = y % 0.6
-    const bord = Math.min(lx, 0.6 - lx, ly, 0.6 - ly)
-    if (bord < 0.003) return 0
-    return 0.7 + 0.25 * lisse(bord, 0.003, 0.009) + (grain(x, y, 1.2, 3, 90) - 0.5) * 0.06
-  },
-  couleur(x, y, h) {
-    if (h < 0.05) return [95, 95, 95]
-    const dalle = hasard(Math.floor(x / 0.6), Math.floor(y / 0.6), 5)
-    const v = 225 + dalle * 18 + (grain(x, y, 1.2, 4, 120) - 0.5) * 30
-    return [v, v, v]
-  },
-  rugosite: (x, y, h) => (h < 0.05 ? 0.95 : 0.42 + (grain(x, y, 1.2, 6, 70) - 0.5) * 0.25),
-}
-
-// Tôle larmée : des pastilles allongées, alternées à ±45°, dans des cases de 7,5 cm
-const TOLE = {
-  hauteur(x, y) {
-    const cote = 0.075
-    const cx = Math.floor(x / cote)
-    const cy = Math.floor(y / cote)
-    const lx = x - (cx + 0.5) * cote
-    const ly = y - (cy + 0.5) * cote
-    const sens = (cx + cy) % 2 ? 1 : -1
-    const u = (lx + sens * ly) / Math.SQRT2
-    const v = (lx - sens * ly) / Math.SQRT2
-    const q = (u / 0.026) ** 2 + (v / 0.0065) ** 2
-    return q < 1 ? Math.sqrt(1 - q) : 0
-  },
-  couleur: (x, y, h) => {
-    const v = 190 + (grain(x, y, 0.3, 7, 30) - 0.5) * 30 + h * 20
-    return [v, v, v]
-  },
-  rugosite: (x, y, h) => 0.5 + (grain(x, y, 0.3, 8, 25) - 0.5) * 0.25 - h * 0.12,
 }
 
 // Métal brossé : des stries horizontales

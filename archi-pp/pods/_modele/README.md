@@ -11,10 +11,11 @@ Les fichiers :
 - `module.js` : le module (muret, verrière, cloisons, portes, sas, décor technique), les emplacements des œuvres et les zones de marche (`limites`, en bandes, car les pièces sont rondes) ;
 - `exterieur.js` : le sol lunaire, ses cratères et ses rochers, et le rover ;
 - `ciel.js` : les étoiles, la Terre et le soleil ;
-- `textures.js` : les matières du module (panneaux, isolant, dalles, tôle, métal brossé, bandes de danger), générées dans le code ;
+- `textures.js` : les matières du module et du dehors. Panneaux, isolant, métal brossé et bandes de danger sont générés dans le code ; les dalles en caoutchouc, la tôle larmée et le régolithe du sol lunaire sont des textures Poly Haven (CC0) ;
+- `matieres/` : ces textures Poly Haven, un dossier par texture avec son `manifest.json` ;
 - `bruit.js` : le bruit procédural utilisé par la Terre et le sol.
 
-Le métal et la verrière reflètent le paysage lunaire (capté une fois au chargement), et le soleil projette des ombres. Tout est généré dans le code, sans asset. En vue du dessus, la verrière, les linteaux et le toit du porche sont masqués, et ni le ciel ni l'extérieur ne sont créés.
+Le métal et la verrière reflètent le paysage lunaire (capté une fois au chargement), et le soleil projette des ombres. Les textures Poly Haven sont chargées avant ce captage et avant la première image (`await matieresPretes()` dans `main.js`). Le reste est généré dans le code. En vue du dessus, la verrière, les linteaux et le toit du porche sont masqués, et ni le ciel ni l'extérieur ne sont créés.
 
 Un pod a au plus 2 pièces, et chaque pièce expose 3 à 4 œuvres.
 
