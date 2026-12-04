@@ -23,6 +23,9 @@ Le choix est mémorisé après rechargement (`localStorage`).
 
 **Bonus :** 20 clics successifs sur la poule au calme -> easter egg.
 
+La touche **M** active ou enlève le mode muet (niveau « aucun ») ; en l'enlevant, la poule reprend le niveau d'avant. Le niveau à retrouver est gardé pendant la visite seulement ; si la page s'ouvre en mode muet, M ramène au niveau normal (1).
+
+
 Pour plus de détails: [README spécial mascotte](./archi-pp/labo/mascotte/README.md)
 
 Vidéo utilisation de la mascotte:
