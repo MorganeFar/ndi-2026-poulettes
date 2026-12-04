@@ -1,8 +1,8 @@
-// Les trois objets de la pièce 1 (« Le sommet »), faits de primitives Three.js.
-// Chacun est un groupe centré sur l'origine, d'environ 0,5 m de haut ; les vrais designs viendront plus tard.
+// Les trois objets de la pièce 1 (« Le sommet ») : le smartphone est un modèle 3D, les deux autres
+// des primitives Three.js en attendant leurs designs. Chacun est un groupe centré, d'environ 0,5 m de haut.
 
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
 
 function canvasTexture(largeur, hauteur, dessiner) {
   const canvas = document.createElement('canvas')
@@ -15,63 +15,25 @@ function canvasTexture(largeur, hauteur, dessiner) {
   return tex
 }
 
-/** Un rectangle noir, écran allumé sur un écran de verrouillage. */
+/** Le smartphone : modèle 3D (smartphone.fbx), chargé en arrière-plan dans un groupe déjà en place. */
 export function creerIphone() {
   const groupe = new THREE.Group()
-  const corps = new THREE.Mesh(
-    new RoundedBoxGeometry(0.26, 0.52, 0.035, 4, 0.035),
-    new THREE.MeshStandardMaterial({ color: 0x15161a, metalness: 0.8, roughness: 0.3 }),
-  )
-  groupe.add(corps)
-
-  const ecran = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.235, 0.495),
-    new THREE.MeshBasicMaterial({
-      map: canvasTexture(256, 540, (ctx, l, h) => {
-        const fond = ctx.createLinearGradient(0, 0, l, h)
-        fond.addColorStop(0, '#2b5876')
-        fond.addColorStop(1, '#4e4376')
-        ctx.fillStyle = fond
-        ctx.fillRect(0, 0, l, h)
-        ctx.fillStyle = '#fff'
-        ctx.textAlign = 'center'
-        ctx.font = '600 70px system-ui, sans-serif'
-        ctx.fillText('9:41', l / 2, 150)
-        ctx.font = '400 20px system-ui, sans-serif'
-        ctx.fillText('mardi 9 janvier', l / 2, 185)
-        // notifications : chats mignons et insultes
-        for (const [i, texte] of ['😺 Photo de chat (×1 204)', '@troll : t’es nul', '😾 Photo de chat (×87)'].entries()) {
-          ctx.fillStyle = 'rgba(255,255,255,.2)'
-          ctx.beginPath()
-          ctx.roundRect(18, 260 + i * 70, l - 36, 56, 14)
-          ctx.fill()
-          ctx.fillStyle = '#fff'
-          ctx.font = '400 17px system-ui, sans-serif'
-          ctx.fillText(texte, l / 2, 295 + i * 70)
-        }
-      }),
-      toneMapped: false,
-    }),
-  )
-  ecran.position.z = 0.0179
-  groupe.add(ecran)
-
-  // Dos : bloc photo avec ses objectifs
-  const bloc = new THREE.Mesh(
-    new RoundedBoxGeometry(0.1, 0.1, 0.012, 3, 0.02),
-    new THREE.MeshStandardMaterial({ color: 0x2a2c33, metalness: 0.6, roughness: 0.4 }),
-  )
-  bloc.position.set(-0.06, 0.19, -0.022)
-  groupe.add(bloc)
-  for (const [dx, dy] of [[-0.025, 0.025], [0.025, -0.025]]) {
-    const objectif = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.02, 0.02, 0.01, 24),
-      new THREE.MeshStandardMaterial({ color: 0x050507, metalness: 0.9, roughness: 0.1 }),
-    )
-    objectif.rotation.x = Math.PI / 2
-    objectif.position.set(-0.06 + dx, 0.19 + dy, -0.03)
-    groupe.add(objectif)
-  }
+  new FBXLoader().load(new URL('./smartphone.fbx', import.meta.url).href, (modele) => {
+    // Le modèle est exporté en unités arbitraires, couché sur l'axe y avec l'épaisseur sur x :
+    // on le recentre, on le met à 0,5 m de haut et on tourne son dos (côté objectifs) à l'opposé du visiteur.
+    const boite = new THREE.Box3().setFromObject(modele)
+    const taille = boite.getSize(new THREE.Vector3())
+    const centre = boite.getCenter(new THREE.Vector3())
+    modele.position.sub(centre)
+    const cadre = new THREE.Group()
+    cadre.add(modele)
+    cadre.scale.setScalar(0.5 / taille.y)
+    cadre.rotation.y = -Math.PI / 2
+    modele.traverse((objet) => {
+      if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
+    })
+    groupe.add(cadre)
+  })
   return groupe
 }
 
