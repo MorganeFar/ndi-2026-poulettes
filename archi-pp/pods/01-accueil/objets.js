@@ -1,5 +1,5 @@
-// Les trois objets de la pièce 1 (« Le sommet ») : le smartphone est un modèle 3D, les deux autres
-// des primitives Three.js en attendant leurs designs. Chacun est un groupe centré, d'environ 0,5 m de haut.
+// Les trois objets de la pièce 1 (« Le sommet ») et de la pièce 2 : des modèles 3D (.fbx), sauf la feuille Diddl et
+// les réseaux sociaux, en primitives Three.js en attendant leurs designs. Chacun est un groupe centré, d'environ 0,5 m de haut.
 
 import * as THREE from 'three'
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
@@ -15,20 +15,21 @@ function canvasTexture(largeur, hauteur, dessiner) {
   return tex
 }
 
-/** Le smartphone : modèle 3D (smartphone.fbx), chargé en arrière-plan dans un groupe déjà en place. */
-export function creerIphone() {
+/**
+ * Charge un modèle .fbx dans un groupe déjà en place (le modèle apparaît quand il est chargé).
+ * Les modèles sont exportés en unités arbitraires : on les recentre, on met leur plus grande
+ * dimension à `taille` m, puis on les oriente avec `rotation` (x, y, z en radians).
+ */
+function chargerModele(url, { taille = 0.5, rotation = [0, 0, 0] } = {}) {
   const groupe = new THREE.Group()
-  new FBXLoader().load(new URL('./smartphone.fbx', import.meta.url).href, (modele) => {
-    // Le modèle est exporté en unités arbitraires, couché sur l'axe y avec l'épaisseur sur x :
-    // on le recentre, on le met à 0,5 m de haut et on tourne son dos (côté objectifs) à l'opposé du visiteur.
+  new FBXLoader().load(url.href, (modele) => {
     const boite = new THREE.Box3().setFromObject(modele)
-    const taille = boite.getSize(new THREE.Vector3())
-    const centre = boite.getCenter(new THREE.Vector3())
-    modele.position.sub(centre)
+    const dimensions = boite.getSize(new THREE.Vector3())
+    modele.position.sub(boite.getCenter(new THREE.Vector3()))
     const cadre = new THREE.Group()
     cadre.add(modele)
-    cadre.scale.setScalar(0.5 / taille.y)
-    cadre.rotation.y = -Math.PI / 2
+    cadre.scale.setScalar(taille / Math.max(dimensions.x, dimensions.y, dimensions.z))
+    cadre.rotation.set(...rotation)
     modele.traverse((objet) => {
       if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
     })
@@ -36,6 +37,21 @@ export function creerIphone() {
   })
   return groupe
 }
+
+// Smartphone : épaisseur sur x, on tourne son dos (côté objectifs) à l'opposé du visiteur
+export const creerIphone = () =>
+  chargerModele(new URL('./smartphone.fbx', import.meta.url), { rotation: [0, -Math.PI / 2, 0] })
+
+// Hoverboard : long sur z, on le présente de trois quarts
+export const creerHoverboard = () =>
+  chargerModele(new URL('./overboard.fbx', import.meta.url), { rotation: [0, -Math.PI / 4, 0] })
+
+// Handspinner : couché sur le plan xz, on le redresse vers le visiteur
+export const creerHandspinner = () =>
+  chargerModele(new URL('./handspiner.fbx', import.meta.url), { rotation: [-1.1, 0, 0] })
+
+// YouTube : une plaque fine, déjà face à +z
+export const creerYoutube = () => chargerModele(new URL('./youtube.fbx', import.meta.url))
 
 /** Une pile de feuilles de papier à lettres roses, avec une petite souris dessinée sur la première. */
 export function creerDiddl() {

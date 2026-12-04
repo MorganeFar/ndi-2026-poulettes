@@ -7,7 +7,7 @@
 // les étoiles et la Terre (ciel.js).
 
 import * as THREE from 'three'
-import { pret, surEntree, surSortie, stockage, vueDuDessus } from '../../commun/sdk.js'
+import { pret, surEntree, surSortie, vueDuDessus } from '../../commun/sdk.js'
 import { creerFps } from '../../commun/fps.js'
 import { cameraVueDuDessus } from '../../commun/vue-dessus.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -16,7 +16,7 @@ import { creerCiel } from './ciel.js'
 import { creerExterieur } from './exterieur.js'
 import { creerTuto } from './tuto.js'
 import { creerEcriteau } from './ecriteau.js'
-import { creerIphone, creerDiddl, creerReseaux } from './objets.js'
+import { creerIphone, creerDiddl, creerReseaux, creerHoverboard, creerHandspinner, creerYoutube } from './objets.js'
 import pod from './pod.json'
 
 document.title = pod.titre
@@ -71,44 +71,60 @@ const OEUVRES_PIECE_1 = [
   },
 ]
 
-// Pièce 2 : œuvres provisoires, chacune se souvient de sa couleur (stockage du SDK)
-const formes = [
-  () => new THREE.BoxGeometry(0.5, 0.5, 0.5),
-  () => new THREE.SphereGeometry(0.32, 32, 16),
-  () => new THREE.ConeGeometry(0.3, 0.6, 32),
+// Pièce 2 : trois œuvres, avec leur écriteau
+const OEUVRES_PIECE_2 = [
+  {
+    titre: 'Hoverboard',
+    description:
+      "En 2014, les trottinettes volantes ont été inventées. Après qu'un jeune en a cassé une pour l'utiliser comme skateboard, l'hoverboard a gagné bien plus en popularité, pour une raison qui échappe à tous nos experts. Ce modèle possède des roues et fonctionne bien différemment d'un hoverboard classique.",
+    construire: creerHoverboard,
+  },
+  {
+    titre: 'Handspinner',
+    description:
+      "Les humains d'antan n'ayant pas accès aux centrales électriques, ils utilisaient des centrales manuelles. Celle-ci est défectueuse : elle ne comprend ni l'aimant ni les bobines requis pour créer de l'électricité, et aucun de ces éléments n'a été retrouvé à ce jour.",
+    construire: creerHandspinner,
+  },
+  {
+    titre: 'YouTube',
+    description:
+      "Des millions d'humains y passaient leurs soirées à regarder d'autres humains regarder des chats, en jurant qu'ils s'arrêtaient après la prochaine vidéo.",
+    construire: creerYoutube,
+  },
 ]
+
 const oeuvres = []
 const ecriteaux = []
 const RAYON_PILIER = { haut: 0.4, bas: 0.45 } // m, le pilier s'évase vers le bas
 
-function creerOeuvre(numero, x, z, { construire, forme, titre, description }) {
+function creerOeuvre(numero, x, z, { construire, titre, description }) {
   const socle = new THREE.Mesh(
     new THREE.CylinderGeometry(RAYON_PILIER.haut, RAYON_PILIER.bas, 1, 32),
     new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 }),
   )
   socle.position.set(x, 0.5, z)
-  const oeuvre = construire
-    ? construire()
-    : new THREE.Mesh(
-        forme(),
-        new THREE.MeshStandardMaterial({ color: stockage.lire(`oeuvre-${numero}`, 0x4f8cff) }),
-      )
+  const oeuvre = construire()
   oeuvre.position.set(x, 1.4, z)
   scene.add(socle, oeuvre)
   oeuvre.traverse((objet) => {
     if (objet.isMesh) objet.castShadow = objet.receiveShadow = true
   })
   socle.castShadow = socle.receiveShadow = true
-  const ecriteau = titre
-    ? creerEcriteau(scene, camera, { x, z, rayonHaut: RAYON_PILIER.haut, rayonBas: RAYON_PILIER.bas, titre, description })
-    : null
-  if (ecriteau) ecriteaux.push(ecriteau)
+  const ecriteau = creerEcriteau(scene, camera, {
+    x,
+    z,
+    rayonHaut: RAYON_PILIER.haut,
+    rayonBas: RAYON_PILIER.bas,
+    titre,
+    description,
+  })
+  ecriteaux.push(ecriteau)
   oeuvres.push({ numero, maillage: oeuvre, socle, ecriteau, titre })
 }
 
 module.oeuvres.forEach((piece, indice) =>
   piece.forEach(({ x, z }, i) =>
-    creerOeuvre(indice * 3 + i + 1, x, z, indice === 0 ? OEUVRES_PIECE_1[i] : { forme: formes[i] }),
+    creerOeuvre(indice * 3 + i + 1, x, z, (indice === 0 ? OEUVRES_PIECE_1 : OEUVRES_PIECE_2)[i]),
   ),
 )
 
@@ -119,7 +135,7 @@ if (vueDuDessus) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environmentIntensity = 0.6
 } else {
-  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle, ecriteau }) => [maillage, socle, ...(ecriteau ? [ecriteau.groupe] : [])])]
+  const caches = [module.groupe, ...oeuvres.flatMap(({ maillage, socle, ecriteau }) => [maillage, socle, ecriteau.groupe])]
   for (const objet of caches) objet.visible = false
   scene.environment = pmrem.fromScene(scene, 0.02, 0.1, 1200, { position: new THREE.Vector3(0, 2, 0) }).texture
   for (const objet of caches) objet.visible = true
@@ -134,20 +150,6 @@ let cameraRendu = camera
 const fps = vueDuDessus ? null : creerFps({ camera, canvas, limites: module.limites })
 const tuto = vueDuDessus ? null : creerTuto(camera)
 for (const { numero, maillage, socle, ecriteau, titre } of oeuvres) {
-  if (!ecriteau) {
-    // Œuvre provisoire (pièce 2) : change de couleur
-    fps?.rendreInteractif(
-      maillage,
-      () => {
-        const couleur = Math.floor(Math.random() * 0xffffff)
-        maillage.material.color.setHex(couleur)
-        stockage.ecrire(`oeuvre-${numero}`, couleur)
-        tuto?.interaction()
-      },
-      `changer la couleur de l'œuvre ${numero}`,
-    )
-    continue
-  }
   // E sur l'œuvre ou sur son pilier : agrandit l'écriteau devant le visiteur, E à nouveau le range
   const libelle = () => (ecriteau.ouvert ? "ranger l'écriteau" : `lire l'écriteau : ${titre}`)
   const basculer = () => {
