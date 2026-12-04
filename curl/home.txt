@@ -6,5 +6,7 @@ De ses meilleurs années à aujourd'hui.
 
 quelques info pour vous aider:
 - pour avoir les url des sous pages a coté de leur nom/possition utiliser l'option '-d "verbose=true"'
+- livre d'or : 'curl <adresse>/api/livre-dor' pour le lire
+               'curl --data-urlencode "message=..." <adresse>/api/livre-dor' pour écrire
 
 bonne visite dans notre musée!
