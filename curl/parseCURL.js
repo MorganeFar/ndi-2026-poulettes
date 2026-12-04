@@ -7,7 +7,8 @@ import http from "node:http";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
 
 // Données du musée
-const MUSE = JSON.parse(await readFile("./muse.json", "utf-8"));
+const MUSE = JSON.parse(await readFile("../muse.json", "utf-8"));
+const GENERATED_DIR = "./generated";
 
 /* ------------------------------------------------------------------ */
 /* 1. Outils de recherche dans muse.json                               */
@@ -78,7 +79,7 @@ async function trouverFichier(dossier, nomOeuvre) {
 
 // Affiche l'arborescence de "chemin".
 // Si baseUrl est fourni (mode verbose), chaque ligne est suivie de son URL.
-async function tree(chemin, baseUrl = null) {
+async function tree(chemin, baseUrl = null, urlPath = "") {
     const lignes = []; // { texte, url }
 
     // Chaque segment est encodé : "Salle 1" -> "Salle%201"
@@ -98,8 +99,12 @@ async function tree(chemin, baseUrl = null) {
             const segmentsEntree = [...segments, e.name];
 
             lignes.push({
-                texte: prefixe + (dernier ? "\\---" : "+---") + e.name,
-                url: urlDe(segmentsEntree, e.isDirectory())
+                texte: prefixe + (dernier ? "\\---" : "+---") +
+                    (e.isFile() ? path.parse(e.name).name : e.name),
+                url: urlDe(
+                    [...segments, e.isFile() ? path.parse(e.name).name : e.name],
+                    e.isDirectory()
+                )
             });
 
             if (e.isDirectory()) {
@@ -114,7 +119,7 @@ async function tree(chemin, baseUrl = null) {
 
     try {
         const infos = await stat(chemin);
-        const segments = chemin.split("/");
+        const segments = urlPath.split("/").filter(Boolean);
         lignes.push({ texte: chemin, url: urlDe(segments, infos.isDirectory()) });
         if (infos.isDirectory()) await parcourir(chemin, "", segments);
     } catch {
@@ -151,7 +156,11 @@ async function getPod(nomPod, verbose = false, baseUrl = null) {
         sortie += `${pod.salles.length} salle(s)\n\n`;
     }
 
-    sortie += await tree(pod.pod_short_name, verbose ? baseUrl : null);
+    sortie += await tree(
+        path.join(GENERATED_DIR, pod.pod_short_name),
+        verbose ? baseUrl : null,
+        pod.pod_short_name
+    );
     return sortie;
 }
 
@@ -169,9 +178,11 @@ async function getSalle(nomPod, nomSalle, verbose = false, baseUrl = null) {
     }
 
     sortie += await tree(
-        `${pod.pod_short_name}/${salle.nom_salle}`,
-        verbose ? baseUrl : null
+        path.join(GENERATED_DIR, pod.pod_short_name, salle.nom_salle),
+        verbose ? baseUrl : null,
+        `${pod.pod_short_name}/${salle.nom_salle}`
     );
+
     return sortie;
 }
 
@@ -181,30 +192,42 @@ async function getOeuvre(nomPod, nomSalle, nomOeuvre, verbose = false, baseUrl =
     const salle = trouverSalle(pod, nomSalle);
     const oeuvre = trouverOeuvre(salle, nomOeuvre);
 
-    const dossier = `${pod.pod_short_name}/${salle.nom_salle}`;
+    const dossier = path.join(
+        GENERATED_DIR,
+        pod.pod_short_name,
+        salle.nom_salle
+    );
+
+    // Recherche du fichier avec le nom canonique de l'œuvre
     const fichier = await trouverFichier(dossier, oeuvre.nom_oeuvre);
-    const contenu = await readFile(`${dossier}/${fichier}`, "utf-8"); // le "cat"
+
+    const contenu = await readFile(
+        path.join(dossier, fichier),
+        "utf-8"
+    );
 
     let sortie = "";
 
     if (verbose) {
         sortie += `${pod.pod_name} > ${salle.nom_salle} > ${oeuvre.nom_oeuvre}\n`;
-        sortie += oeuvre.description
-            ? `${oeuvre.description}\n`
-            : "(pas de description)\n";
 
         if (baseUrl) {
-            const urlOeuvre = [pod.pod_short_name, salle.nom_salle, fichier]
-                .map(encodeURIComponent)
-                .join("/");
+            const urlOeuvre = [
+                pod.pod_short_name,
+                salle.nom_salle,
+                path.parse(fichier).name
+            ].map(encodeURIComponent).join("/");
+
             sortie += `URL : ${baseUrl}/${urlOeuvre}\n`;
         }
+
         sortie += "\n";
     }
 
     sortie += contenu;
     return sortie;
 }
+
 
 /* ------------------------------------------------------------------ */
 /* 4. Routage selon le nombre d'éléments de l'URL                      */

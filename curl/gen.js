@@ -41,6 +41,30 @@ async function imageToAscii(imagePath) {
     return lines.join("\n");
 }
 
+function wrapText(text, width = 80) {
+    return text
+        .split("\n")
+        .map(paragraph => {
+            const words = paragraph.split(/\s+/);
+            const lines = [];
+            let line = "";
+
+            for (const word of words) {
+                if (line && (line + " " + word).length > width) {
+                    lines.push(line);
+                    line = word;
+                } else {
+                    line += (line ? " " : "") + word;
+                }
+            }
+
+            if (line) lines.push(line);
+
+            return lines.join("\n");
+        })
+        .join("\n");
+}
+
 // Generate an artwork text file
 async function generateOeuvre(pod, salle, oeuvre, sallePath) {
     const outputPath = path.join(
@@ -69,9 +93,9 @@ async function generateOeuvre(pod, salle, oeuvre, sallePath) {
     const content = [
         ascii,
         "",
-        oeuvre.nom_oeuvre,
+        wrapText(oeuvre.nom_oeuvre, 80),
         "",
-        oeuvre.description
+        wrapText(oeuvre.description, 80)
     ].join("\n");
 
     fs.writeFileSync(outputPath, content, "utf8");

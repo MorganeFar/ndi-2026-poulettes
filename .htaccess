@@ -1,5 +1,0 @@
-DirectorySlash Off
-RewriteEngine On
-RewriteBase /ndi/
-RewriteRule ^index\.php$ - [L]
-RewriteRule ^ index.php [L]
