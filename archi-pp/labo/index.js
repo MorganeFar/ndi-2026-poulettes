@@ -86,6 +86,13 @@ export function journal(niveau, texte, salle = null) {
     journalListe.prepend(li);   // le plus récent en haut
     while (journalListe.children.length > JOURNAL_MAX) journalListe.lastElementChild.remove();
     majAcquitterTout();
+    ecouteursJournal.forEach((ecouteur) => ecouteur(niveau, texte, salle));
+}
+
+// d'autres modules (la mascotte) peuvent réagir à chaque événement du journal
+const ecouteursJournal = [];
+export function ecouterJournal(ecouteur) {
+    ecouteursJournal.push(ecouteur);
 }
 
 btnAcquitterTout.addEventListener("click", () => {
@@ -277,8 +284,10 @@ function afficherSalle(salle) {
     // les portes de la salle suivent "Fermer / Ouvrir les portes"
     (portesDeSalle.get(salle) || []).forEach(afficherPorte);
     salle.classList.toggle("fermee", etat.portesFermees);
-    const fumee = salleEnfumee(salle);
+    const densite = densitesFumee.get(salle) || 0;
+    const fumee = densite > 0;
     salle.classList.toggle("enfumee", fumee);
+    salle.style.setProperty("--fumee", densite.toFixed(3));   // opacité de la fumée (0 à 1)
     salle.classList.toggle("gardes", etat.gardes);
     const fuite = salleEnFuite(salle);
     salle.classList.toggle("fuite", fuite);
@@ -287,24 +296,35 @@ function afficherSalle(salle) {
     const statuts = [];
     if (fuite) statuts.push(salleIsolee(salle) ? "Fuite isolée" : "FUITE");
     if (etat.portesFermees) statuts.push("Fermée");
-    if (fumee) statuts.push(etat.enfumee ? "Fumée" : "Fumée (propagée)");
+    if (fumee) {
+        if (etat.enfumee) statuts.push("Fumée");
+        else if (sallesEnfumeesAvant.has(salle)) statuts.push("Fumée (propagée)");
+        else statuts.push("Fumée (se dissipe)");
+    }
     if (etat.gardes) statuts.push("Gardes");
     const enRoute = gardes.destination === salle;
     if (enRoute) statuts.push(`Gardes dans ${secondesRestantesGardes()} s`);
     salle.classList.toggle("gardes-en-route", enRoute);
-    // techniciens : en route, en réparation ou sur place
-    const techEnRoute = techniciens.destination === salle;
-    const techIci = !techEnRoute && techniciens.position === salle && techniciens.deployes;
-    if (techEnRoute) statuts.push(`Techniciens dans ${secondesRestantes(techniciens.arrivee)} s`);
-    else if (techIci && techniciens.travail) statuts.push(`Réparation ${techniciens.travail.type === "porte" ? "porte " : ""}${secondesRestantes(techniciens.travail.fin)} s`);
-    else if (techIci) statuts.push("Techniciens");
-    salle.classList.toggle("techniciens", techEnRoute || techIci);
+    // techniciens (2 équipes) : en route, en réparation ou sur place
+    let techPresents = false;
+    equipesTech.forEach((eq) => {
+        if (eq.destination === salle) {
+            statuts.push(`Tech ${eq.nom} dans ${secondesRestantes(eq.arrivee)} s`);
+            techPresents = true;
+        } else if (eq.deployes && eq.position === salle) {
+            if (eq.travail) statuts.push(`Tech ${eq.nom} : réparation ${eq.travail.type === "porte" ? "porte " : ""}${secondesRestantes(eq.travail.fin)} s`);
+            else statuts.push(`Tech ${eq.nom}`);
+            techPresents = true;
+        }
+    });
+    salle.classList.toggle("techniciens", techPresents);
     salle.querySelector(".room-status").textContent =
         statuts.length ? statuts.join(" · ") : salle.dataset.statutInitial;
 }
 
-// FUMÉE : l'opérateur enfume une salle d'exposition ; par une porte forcée (cassée, ouverte),
+// FUMÉE : l'opérateur enfume une salle d'exposition ; par une porte ouverte ou forcée (cassée),
 // la fumée passe dans la salle voisine, et ainsi de suite de proche en proche.
+// Une porte fermée ou verrouillée l'arrête.
 let sallesEnfumeesAvant = new Set();
 
 function calculerSallesEnfumees() {
@@ -316,7 +336,8 @@ function calculerSallesEnfumees() {
     while (file.length) {
         const salle = file.shift();
         (portesDeSalle.get(salle) || []).forEach((porte) => {
-            if (!etatsPortes.get(porte)?.forcee) return;
+            const etat = etatPorte(porte);
+            if (etat !== "ouverte" && etat !== "forcee") return;   // porte fermée ou verrouillée : bloque
             sallesDePorte.get(porte).forEach((voisine) => {
                 if (!enfumees.has(voisine)) { enfumees.add(voisine); file.push(voisine); }
             });
@@ -324,15 +345,40 @@ function calculerSallesEnfumees() {
     }
     return enfumees;
 }
+// densité de fumée de chaque salle, de 0 (air clair) à 1 (pleine fumée) : elle monte vite
+// quand la fumée arrive, puis se dissipe progressivement quand elle n'est plus alimentée
+// (fumée arrêtée, ou porte refermée entre la salle et la source)
+const FUMEE_MONTEE_S = 2;          // de 0 à pleine fumée
+const FUMEE_DISSIPATION_S = 15;    // de pleine fumée à air clair
+const FUMEE_SEUIL_RALENTI = 0.4;   // au-dessus, les cambrioleurs sont ralentis
+const FUMEE_PAS_MS = 200;
+const densitesFumee = new Map();
+
+// vrai si la fumée est assez dense pour ralentir les cambrioleurs (utilisé par events.js)
 export function salleEnfumee(salle) {
-    return calculerSallesEnfumees().has(salle);
+    return (densitesFumee.get(salle) || 0) >= FUMEE_SEUIL_RALENTI;
 }
+
+function pasFumee() {
+    const alimentees = sallesEnfumeesAvant;   // salles reliées à une source (mis à jour par rafraichirFumee)
+    const dt = FUMEE_PAS_MS / 1000;
+    etatsSalles.forEach((etat, salle) => {
+        const avant = densitesFumee.get(salle) || 0;
+        let d = avant;
+        if (alimentees.has(salle)) d = Math.min(1, d + dt / FUMEE_MONTEE_S);
+        else d = Math.max(0, d - dt / FUMEE_DISSIPATION_S);
+        if (d === avant) return;
+        densitesFumee.set(salle, d);
+        afficherSalle(salle);
+    });
+}
+setInterval(pasFumee, FUMEE_PAS_MS);
 // à appeler quand la fumée ou une porte forcée change : met à jour toutes les salles
 export function rafraichirFumee() {
     const maintenant = calculerSallesEnfumees();
     maintenant.forEach((salle) => {
         if (!sallesEnfumeesAvant.has(salle) && !etatsSalles.get(salle).enfumee) {
-            journal("warn", "Fumée propagée par une porte forcée", salle);
+            journal("warn", "Fumée propagée par une porte ouverte", salle);
         }
     });
     sallesEnfumeesAvant = maintenant;
@@ -384,23 +430,23 @@ function afficherActions() {
         }
     }
 
-    // une seule équipe de techniciens : sur place ici, en route ici, ou ailleurs
-    const techIci = nb && techniciens.deployes && techniciens.position === choisie && !techniciens.destination;
-    const techAilleurs = techniciens.destination || (techniciens.deployes ? techniciens.position : null);
+    // deux équipes de techniciens : l'une est ici ou en route ici -> la rappeler ;
+    // sinon on envoie la plus proche des équipes libres (ou on déplace la plus proche)
     btnTechniciens.title = "";
+    const techIci = nb ? equipeTechIci(choisie) : null;
+    const techVers = nb ? equipeTechVers(choisie) : null;
     if (techIci) {
-        btnTechniciens.textContent = "Rappeler les techniciens";
-    } else if (nb && techniciens.destination === choisie) {
-        btnTechniciens.textContent = "Annuler le trajet des techniciens";
-    } else if (techAilleurs) {
-        btnTechniciens.textContent = "Déplacer les techniciens ici";
-        btnTechniciens.title = `Techniciens ${techniciens.destination ? "en route vers" : "actuellement en"} : ${nomSalle(techAilleurs)}`;
+        btnTechniciens.textContent = `Rappeler les techniciens ${techIci.nom}`;
+    } else if (techVers) {
+        btnTechniciens.textContent = `Annuler le trajet des techniciens ${techVers.nom}`;
+    } else if (nb) {
+        const eq = choisirEquipeTech(choisie);
+        const duree = dureeTrajetGardes(eq.position, choisie);
+        btnTechniciens.textContent = equipeTechDisponible(eq) ? `Envoyer les techniciens ${eq.nom}` : `Déplacer les techniciens ${eq.nom} ici`;
+        btnTechniciens.title = `trajet : ${duree} s, réparation : ${TECH_REPARATION_S} s`
+            + (equipeTechDisponible(eq) ? "" : ` — ${eq.destination ? "en route vers" : "actuellement en"} : ${nomSalle(eq.destination || eq.position)}`);
     } else {
         btnTechniciens.textContent = "Envoyer les techniciens";
-    }
-    if (nb && !techIci && techniciens.destination !== choisie) {
-        const duree = dureeTrajetGardes(techniciens.position, choisie);
-        btnTechniciens.title += `${btnTechniciens.title ? " — " : ""}trajet : ${duree} s, réparation : ${TECH_REPARATION_S} s`;
     }
 }
 
@@ -408,7 +454,11 @@ function afficherActions() {
 // - clic sur une porte : ouverte <-> fermée
 // - si une des salles reliées a ses portes fermées (bouton Actions) : porte verrouillée
 const CLASSES_SALLES = { a: "room-a", b: "room-b", sas: "room-sas", garde: "room-garde", tech: "room-tech", full: "room-full" };
-export const etatsPortes = new Map();     // porte -> { ouverte }
+// État des portes au début : le parcours des visiteurs est ouvert (Salle 1 ↔ Salle 2, Sas ↔ Salle 1),
+// les portes de service (Garde, Support vie) et les sas extérieurs sont fermés.
+// Valeurs : l'attribut data-rooms des portes ouvertes.
+const PORTES_OUVERTES_PAR_DEFAUT = ["a b", "a sas"];
+export const etatsPortes = new Map();     // porte -> { ouverte, forcee }
 export const sallesDePorte = new Map();   // porte -> [salles]
 export const portesDeSalle = new Map();   // salle -> [portes]
 const MOTS_PORTE = { ouverte: "ouverte", fermee: "fermée", verrouillee: "verrouillée", forcee: "forcée (cassée)" };
@@ -441,7 +491,7 @@ document.querySelectorAll(".door").forEach((porte) => {
         if (!portesDeSalle.has(s)) portesDeSalle.set(s, []);
         portesDeSalle.get(s).push(porte);
     });
-    etatsPortes.set(porte, { ouverte: false, forcee: false });
+    etatsPortes.set(porte, { ouverte: PORTES_OUVERTES_PAR_DEFAUT.includes(porte.dataset.rooms), forcee: false });
 
     porte.addEventListener("click", () => {
         if (etatPorte(porte) === "verrouillee") return;   // verrouillée : rien
@@ -449,6 +499,7 @@ document.querySelectorAll(".door").forEach((porte) => {
         // porte forcée : cassée, elle ne se ferme plus ; seuls les techniciens peuvent la réparer
         if (e.forcee) return;
         e.ouverte = !e.ouverte;
+        rafraichirFumee();   // une porte ouverte laisse passer la fumée
         afficherPorte(porte);
         const salle = sallesDePorte.get(porte)[0];
         const exterieur = porte.classList.contains("door-pt");
@@ -602,21 +653,42 @@ function secondesRestantes(heure) {
     return Math.max(0, Math.ceil((heure - Date.now()) / 1000));
 }
 
-// TECHNICIENS : une seule équipe, qui répare les fuites.
+// TECHNICIENS : deux équipes (1 et 2), qui réparent les fuites et les portes forcées.
 // - même temps de trajet que les gardes (départ de l'accueil du pod Alpha)
-// - sur place, s'il y a une fuite dans la salle, ils la réparent en TECH_REPARATION_S secondes
-//   (une fuite qui s'ouvre pendant qu'ils sont là est prise en charge aussi)
+// - sur place, s'il y a une fuite dans la salle, l'équipe la répare en TECH_REPARATION_S secondes
+//   (une fuite qui s'ouvre pendant qu'elle est là est prise en charge aussi),
+//   puis les portes forcées de la salle, une à une
+// - deux équipes dans la même salle se partagent le travail (pas deux fois la même réparation)
 // - tant que la fuite n'est pas réparée, rouvrir les portes de la salle la relance
 const TECH_REPARATION_S = 10;
 const TECH_REPARATION_PORTE_S = 5;   // réparer une porte forcée
-const techniciens = {
+const TECH_NB_EQUIPES = 2;
+const equipesTech = Array.from({ length: TECH_NB_EQUIPES }, (_, k) => ({
+    nom: k + 1,
     position: document.querySelector("#pod-alpha .room"),
-    deployes: false,       // sur place dans "position", prêts à intervenir
-    destination: null,
+    deployes: false,       // sur place dans "position", prête à intervenir
+    destination: null,     // salle visée pendant un trajet
     arrivee: 0,
     minuteur: null,
     travail: null,         // réparation en cours : { type: "fuite" | "porte", porte?, fin } (ou null)
-};
+}));
+
+// équipe sur place / en route dans une salle (ou undefined)
+function equipeTechIci(salle) {
+    return equipesTech.find((eq) => eq.deployes && !eq.destination && eq.position === salle);
+}
+function equipeTechVers(salle) {
+    return equipesTech.find((eq) => eq.destination === salle);
+}
+function equipeTechDisponible(eq) {
+    return !eq.deployes && !eq.destination;
+}
+// équipe à envoyer dans une salle : la plus proche des équipes libres, sinon la plus proche de toutes
+function choisirEquipeTech(salle) {
+    const libres = equipesTech.filter(equipeTechDisponible);
+    const candidates = libres.length ? libres : equipesTech;
+    return candidates.reduce((a, b) => (dureeTrajetGardes(b.position, salle) < dureeTrajetGardes(a.position, salle) ? b : a));
+}
 
 // nom de la variable de fuite d'une salle (ex : "pod_2_salle1_chute")
 function variableFuite(salle) {
@@ -624,93 +696,95 @@ function variableFuite(salle) {
     return `pod_${PODS_IDS.indexOf(id) + 1}_salle${clesSallesDuPod(id).indexOf(cleDeSalle(salle)) + 1}_chute`;
 }
 
-function envoyerTechniciens(salle) {
-    const avant = techniciens.deployes ? techniciens.position : techniciens.destination;
-    arreterReparation();
-    if (techniciens.destination) {
-        clearTimeout(techniciens.minuteur);
-        techniciens.destination = null;
+function envoyerTechniciens(eq, salle) {
+    const avant = eq.deployes ? eq.position : eq.destination;
+    eq.travail = null;
+    if (eq.destination) {
+        clearTimeout(eq.minuteur);
+        eq.destination = null;
     }
-    techniciens.deployes = false;
+    eq.deployes = false;
     if (avant) afficherSalle(avant);
 
-    const duree = dureeTrajetGardes(techniciens.position, salle);
-    if (duree === 0) return arriveeTechniciens(salle);
-    techniciens.destination = salle;
-    techniciens.arrivee = Date.now() + duree * 1000;
-    techniciens.minuteur = setTimeout(() => arriveeTechniciens(salle), duree * 1000);
+    const duree = dureeTrajetGardes(eq.position, salle);
+    if (duree === 0) return arriveeTechniciens(eq, salle);
+    eq.destination = salle;
+    eq.arrivee = Date.now() + duree * 1000;
+    eq.minuteur = setTimeout(() => arriveeTechniciens(eq, salle), duree * 1000);
     afficherSalle(salle);
-    journal("info", `Techniciens en route — arrivée dans ${duree} s`, salle);
+    journal("info", `Techniciens ${eq.nom} en route — arrivée dans ${duree} s`, salle);
 }
 
-function arriveeTechniciens(salle) {
-    clearTimeout(techniciens.minuteur);
-    techniciens.destination = null;
-    techniciens.position = salle;
-    techniciens.deployes = true;
-    journal("info", salleEnFuite(salle) ? "Techniciens arrivés — début de la réparation" : "Techniciens arrivés sur place", salle);
+function arriveeTechniciens(eq, salle) {
+    clearTimeout(eq.minuteur);
+    eq.destination = null;
+    eq.position = salle;
+    eq.deployes = true;
+    journal("info", salleEnFuite(salle) ? `Techniciens ${eq.nom} arrivés — début de la réparation` : `Techniciens ${eq.nom} arrivés sur place`, salle);
     pasTechniciens();
     afficherActions();
 }
 
-function arreterReparation() {
-    techniciens.travail = null;
-}
-
-function rappelerTechniciens() {
-    if (techniciens.destination) {
-        const salle = techniciens.destination;
-        clearTimeout(techniciens.minuteur);
-        techniciens.destination = null;
+function rappelerTechniciens(eq) {
+    if (eq.destination) {
+        const salle = eq.destination;
+        clearTimeout(eq.minuteur);
+        eq.destination = null;
         afficherSalle(salle);
-        journal("info", "Trajet des techniciens annulé", salle);
-    } else if (techniciens.deployes) {
-        const salle = techniciens.position;
-        if (techniciens.travail) journal("warn", "Réparation interrompue — techniciens rappelés", salle);
-        else journal("info", "Techniciens rappelés", salle);
-        arreterReparation();
-        techniciens.deployes = false;   // ils restent sur place, au repos
+        journal("info", `Trajet des techniciens ${eq.nom} annulé`, salle);
+    } else if (eq.deployes) {
+        const salle = eq.position;
+        if (eq.travail) journal("warn", `Réparation interrompue — techniciens ${eq.nom} rappelés`, salle);
+        else journal("info", `Techniciens ${eq.nom} rappelés`, salle);
+        eq.travail = null;
+        eq.deployes = false;   // ils restent sur place, au repos
         afficherSalle(salle);
     }
     afficherActions();
 }
 
-// chaque seconde : avance la réparation et met à jour les comptes à rebours.
-// Sur place, les techniciens réparent d'abord la fuite de la salle,
+// chaque seconde : avance les réparations et met à jour les comptes à rebours.
+// Sur place, une équipe répare d'abord la fuite de la salle,
 // puis une à une les portes forcées de la salle (TECH_REPARATION_PORTE_S chacune).
 function pasTechniciens() {
-    if (techniciens.destination) afficherSalle(techniciens.destination);
-    if (!techniciens.deployes) return;
-    const salle = techniciens.position;
-    const t = techniciens.travail;
+    equipesTech.forEach((eq) => {
+        if (eq.destination) afficherSalle(eq.destination);
+        if (!eq.deployes) return;
+        const salle = eq.position;
+        const t = eq.travail;
+        // travaux déjà pris par l'autre équipe dans la même salle
+        const autres = equipesTech.filter((o) => o !== eq && o.deployes && o.position === salle && o.travail);
 
-    if (!t) {
-        // choisit le prochain travail
-        if (salleEnFuite(salle)) {
-            techniciens.travail = { type: "fuite", fin: Date.now() + TECH_REPARATION_S * 1000 };
-        } else {
-            const porte = porteForceeDansSalle(salle);
-            if (porte) {
-                techniciens.travail = { type: "porte", porte, fin: Date.now() + TECH_REPARATION_PORTE_S * 1000 };
-                journal("info", `Techniciens : réparation de la porte ${porte.dataset.label}`, salle);
+        if (!t) {
+            if (salleEnFuite(salle) && !autres.some((o) => o.travail.type === "fuite")) {
+                eq.travail = { type: "fuite", fin: Date.now() + TECH_REPARATION_S * 1000 };
+            } else {
+                const porte = (portesDeSalle.get(salle) || []).find((p) =>
+                    etatsPortes.get(p)?.forcee && !autres.some((o) => o.travail.porte === p));
+                if (porte) {
+                    eq.travail = { type: "porte", porte, fin: Date.now() + TECH_REPARATION_PORTE_S * 1000 };
+                    journal("info", `Techniciens ${eq.nom} : réparation de la porte ${porte.dataset.label}`, salle);
+                }
+            }
+        } else if (t.type === "fuite" && !salleEnFuite(salle)) {
+            eq.travail = null;                         // fuite déjà réparée
+        } else if (t.type === "porte" && !etatsPortes.get(t.porte).forcee) {
+            eq.travail = null;                         // porte déjà réparée
+        } else if (Date.now() >= t.fin) {
+            eq.travail = null;
+            if (t.type === "fuite") {
+                window[variableFuite(salle)] = false;  // journal "Fuite réparée" écrit par le setter
+            } else {
+                const e = etatsPortes.get(t.porte);
+                e.forcee = false;
+                e.ouverte = false;                     // réparée, elle redevient une porte fermée
+                afficherPorte(t.porte);
+                rafraichirFumee();                     // la fumée ne passe plus par cette porte
+                journal("info", `Porte ${t.porte.dataset.label} réparée`, salle);
             }
         }
-    } else if (t.type === "fuite" && !salleEnFuite(salle)) {
-        arreterReparation();                       // fuite déjà réparée
-    } else if (Date.now() >= t.fin) {
-        arreterReparation();
-        if (t.type === "fuite") {
-            window[variableFuite(salle)] = false;  // journal "Fuite réparée" écrit par le setter
-        } else {
-            const e = etatsPortes.get(t.porte);
-            e.forcee = false;
-            e.ouverte = false;                     // réparée, elle redevient une porte fermée
-            afficherPorte(t.porte);
-            rafraichirFumee();                     // la fumée ne passe plus par cette porte
-            journal("info", `Porte ${t.porte.dataset.label} réparée`, salle);
-        }
-    }
-    afficherSalle(salle);
+        afficherSalle(salle);
+    });
 }
 setInterval(pasTechniciens, 1000);
 
@@ -726,12 +800,12 @@ function basculer(cle) {
         afficherActions();
         return;
     }
-    // techniciens : une seule équipe, avec un temps de trajet
+    // techniciens : deux équipes, avec un temps de trajet
     if (cle === "techniciens") {
         const salle = [...sallesChoisies][0];
-        const ici = techniciens.deployes && techniciens.position === salle;
-        if (ici || techniciens.destination === salle) rappelerTechniciens();
-        else envoyerTechniciens(salle);
+        const presente = equipeTechIci(salle) || equipeTechVers(salle);
+        if (presente) rappelerTechniciens(presente);
+        else envoyerTechniciens(choisirEquipeTech(salle), salle);
         afficherActions();
         return;
     }
@@ -743,7 +817,8 @@ function basculer(cle) {
         const [niveau, texte] = MESSAGES_ACTIONS[cle][valeur ? 1 : 0];
         journal(niveau, texte, salle);
     });
-    if (cle === "enfumee") rafraichirFumee();
+    // fumée, ou portes verrouillées / rouvertes : la fumée peut changer de salles
+    if (cle === "enfumee" || cle === "portesFermees") rafraichirFumee();
     afficherActions();
 }
 document.querySelectorAll(".door").forEach(afficherPorte);   // état initial des portes
@@ -785,12 +860,8 @@ function podDetruit(id, kpa) {
     document.getElementById(`pod-${id}`).classList.add("pod-detruit");
     journal("crit", `Pod ${nomPodAffiche(id)} détruit — pression à ${kpa} kPa`, null);
 
-    // arrête les simulations de events.js (intrusions et fuites aléatoires)
-    if (typeof arreterIntrusion === "function") {
-        intrusion_auto = false;
-        annulerCompteARebours();
-    }
-    if (typeof fuites_auto !== "undefined") fuites_auto = false;
+    // arrête les simulations de events.js (intrusions et fuites aléatoires) : il écoute cet événement
+    document.dispatchEvent(new CustomEvent("labo:fin-de-partie"));
 
     // statistiques
     const secondes = Math.floor((Date.now() - debutService) / 1000);

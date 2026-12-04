@@ -182,11 +182,11 @@
                         <div><dt><span class="tuto-btn tuto-btn-ok">Fermer les portes</span></dt>
                             <dd>Verrouille les portes de la salle. Bloque les cambrioleurs (5 s pour forcer) et <b>contient une fuite</b>.</dd></div>
                         <div><dt><span class="tuto-btn tuto-btn-warn">Enfumer</span></dt>
-                            <dd>Salles d'exposition seulement. <b>Ralentit</b> les cambrioleurs. Passe dans la salle voisine par une porte forcée.</dd></div>
+                            <dd>Salles d'exposition seulement. <b>Ralentit</b> les cambrioleurs. Passe dans la salle voisine par une porte ouverte ou forcée.</dd></div>
                         <div><dt><span class="tuto-btn tuto-btn-danger">Envoyer les gardes</span></dt>
                             <dd>Une seule équipe, qui met du temps à arriver. Sur place, elle <b>arrête les cambrioleurs</b> et récupère les œuvres.</dd></div>
                         <div><dt><span class="tuto-btn">Envoyer les techniciens</span></dt>
-                            <dd>Une seule équipe. Elle <b>répare la fuite</b> de la salle (10 s), puis ses <b>portes forcées</b> (5 s chacune).</dd></div>
+                            <dd>Deux équipes (la plus proche part). Elles <b>réparent la fuite</b> de la salle (10 s), puis ses <b>portes forcées</b> (5 s chacune).</dd></div>
                     </dl>
                 </section>
 
@@ -209,7 +209,9 @@
                 </div>
             </div>
         </div>
-        <!-- modules : tuto.js importe events.js, qui importe index.js (ordre d'exécution conservé) -->
+        <!-- modules : tuto.js importe events.js, qui importe index.js (ordre d'exécution conservé) ;
+             la mascotte importe index.js (même instance) -->
         <script type="module" src="tuto.js"></script>
+        <script type="module" src="mascotte/mascotte.js"></script>
     </body>
 </html>

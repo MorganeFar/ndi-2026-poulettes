@@ -269,7 +269,9 @@ body {
   pointer-events: none;
   background: url(media/fumee.svg) 0 0/70cqw 70cqw repeat, url(media/fumee.svg) 0 0/40cqw 40cqw repeat, rgba(150, 158, 170, 0.35);
   filter: blur(0.3cqw);
-  animation: fumee-derive 18s linear infinite, smoke 4s ease-in-out infinite;
+  opacity: calc(0.9 * var(--fumee, 1));
+  transition: opacity 0.2s linear;
+  animation: fumee-derive 18s linear infinite;
 }
 #main #mc #map .room.enfumee .room-name, #main #mc #map .room.enfumee .room-status {
   color: #FFFFFF;
@@ -923,4 +925,122 @@ body {
 #tuto .tuto-points span.actif {
   background: #3BE8FF;
   box-shadow: 0 0 6px #3BE8FF;
+}
+
+#mascotte {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  width: 200px;
+  height: 200px;
+  line-height: 0;
+  pointer-events: none;
+}
+#mascotte .mascotte-poule {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  -moz-appearance: none;
+       appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  pointer-events: none;
+}
+#mascotte .mascotte-poule::after {
+  content: "";
+  position: absolute;
+  left: 52px;
+  top: 92px;
+  width: 80px;
+  height: 104px;
+  pointer-events: auto;
+}
+#mascotte .mascotte-poule:focus-visible {
+  outline: 3px solid #3BE8FF;
+  outline-offset: -20px;
+}
+#mascotte .mascotte-image {
+  display: block;
+  pointer-events: none;
+  width: 200px;
+  height: 200px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 8px rgba(59, 232, 255, 0.35));
+}
+#mascotte.vers-la-gauche .mascotte-image {
+  transform: scaleX(-1);
+}
+#mascotte.vers-la-gauche .mascotte-poule::after {
+  left: 66px;
+}
+#mascotte.sans-image .mascotte-image {
+  visibility: hidden;
+}
+#mascotte .mascotte-niveaux {
+  position: absolute;
+  left: 40px;
+  top: 30px;
+  width: 170px;
+  height: 140px;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+#mascotte:hover .mascotte-niveaux, #mascotte:focus-within .mascotte-niveaux {
+  opacity: 1;
+  visibility: visible;
+}
+#mascotte .mascotte-niveau {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(59, 232, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(8, 16, 30, 0.92);
+  box-shadow: 0 0 10px rgba(59, 232, 255, 0.25);
+  color: #9AA4B2;
+  cursor: pointer;
+}
+#mascotte .mascotte-niveau:nth-child(1) {
+  left: 23px;
+  top: 27px;
+}
+#mascotte .mascotte-niveau:nth-child(2) {
+  left: 81px;
+  top: 40px;
+}
+#mascotte .mascotte-niveau:nth-child(3) {
+  left: 113px;
+  top: 91px;
+}
+#mascotte .mascotte-niveau svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#mascotte .mascotte-niveau:hover {
+  color: #DFF9FF;
+  background: #12223A;
+}
+#mascotte .mascotte-niveau:focus-visible {
+  outline: 2px solid #3BE8FF;
+  outline-offset: 1px;
+}
+#mascotte .mascotte-niveau[aria-pressed=true] {
+  color: #04070D;
+  background: #3BE8FF;
+  box-shadow: 0 0 10px #3BE8FF;
 }/*# sourceMappingURL=st.css.map */
