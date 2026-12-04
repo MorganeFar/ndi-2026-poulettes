@@ -42,7 +42,7 @@ function acquitter(li) {
     majAcquitterTout();
 }
 
-function journal(niveau, texte, salle = null) {
+export function journal(niveau, texte, salle = null) {
     const li = document.createElement("li");
     li.className = `evt evt-${niveau}`;
     li.dataset.niveau = niveau;
@@ -102,7 +102,7 @@ var door_pod_4_entry = false;
 var door_pod_5_entry = false;
 
 
-const PODS_IDS = ["alpha", "beta", "gamma", "delta", "epsilon"];
+export const PODS_IDS = ["alpha", "beta", "gamma", "delta", "epsilon"];
 const SEUIL_FUITE_HPA = 950;   // en dessous : fuite (pod en rouge)
 const SEUIL_DESTRUCTION_HPA = 500;   // en dessous (50 kPa) : pod détruit, écran "Viré"
 const debutService = Date.now();     // pour le temps de service affiché à la fin
@@ -111,7 +111,7 @@ const pressions = {};          // valeurs réelles, derrière les getters / sett
 const fuitesPods = {};         // dernier état fuite / normal de chaque pod (pour le journal)
 
 // nom affiché d'un pod : "alpha" -> "Alpha" (lu dans le bandeau : "POD ALPHA")
-function nomPodAffiche(id) {
+export function nomPodAffiche(id) {
     const b = document.querySelector(`#pod-${id} .pod-name`);
     const nom = b ? b.textContent.replace(/^POD\s+/, "") : id;
     return nom.charAt(0) + nom.slice(1).toLowerCase();
@@ -148,11 +148,11 @@ const fuites = {};             // id du pod -> Set des clés de salles en fuite
 const fuitesIsolees = {};      // "pod-clé" -> la salle en fuite est-elle isolée ?
 const minuteursFuite = {};     // minuteur de la fuite / remontée en cours, par pod
 
-function salleDuPod(id, cle) {
+export function salleDuPod(id, cle) {
     return cle ? document.querySelector(`#pod-${id} .room-${cle}`) : null;
 }
 // clés des salles d'un pod, dans l'ordre du HTML (a, b, sas, garde, tech / full)
-function clesSallesDuPod(id) {
+export function clesSallesDuPod(id) {
     return [...document.querySelectorAll(`#pod-${id} .room`)]
         .map((s) => [...s.classList].find((c) => c.startsWith("room-")).slice(5));
 }
@@ -256,7 +256,7 @@ var pod_1_obj_2 = true;
 // Salles et actions : une seule salle sélectionnée à la fois
 // (cliquer une salle la sélectionne et désélectionne l'autre ; re-cliquer la désélectionne).
 // Les boutons du menu Actions agissent sur la salle sélectionnée.
-const etatsSalles = new Map();      // bouton de salle -> { portesFermees, enfumee, gardes }
+export const etatsSalles = new Map();      // bouton de salle -> { portesFermees, enfumee, gardes }
 const sallesChoisies = new Set();   // salles actuellement sélectionnées
 
 const btnPortes = document.getElementById("btn-fermer-portes");
@@ -324,11 +324,11 @@ function calculerSallesEnfumees() {
     }
     return enfumees;
 }
-function salleEnfumee(salle) {
+export function salleEnfumee(salle) {
     return calculerSallesEnfumees().has(salle);
 }
 // à appeler quand la fumée ou une porte forcée change : met à jour toutes les salles
-function rafraichirFumee() {
+export function rafraichirFumee() {
     const maintenant = calculerSallesEnfumees();
     maintenant.forEach((salle) => {
         if (!sallesEnfumeesAvant.has(salle) && !etatsSalles.get(salle).enfumee) {
@@ -408,12 +408,12 @@ function afficherActions() {
 // - clic sur une porte : ouverte <-> fermée
 // - si une des salles reliées a ses portes fermées (bouton Actions) : porte verrouillée
 const CLASSES_SALLES = { a: "room-a", b: "room-b", sas: "room-sas", garde: "room-garde", tech: "room-tech", full: "room-full" };
-const etatsPortes = new Map();     // porte -> { ouverte }
-const sallesDePorte = new Map();   // porte -> [salles]
-const portesDeSalle = new Map();   // salle -> [portes]
+export const etatsPortes = new Map();     // porte -> { ouverte }
+export const sallesDePorte = new Map();   // porte -> [salles]
+export const portesDeSalle = new Map();   // salle -> [portes]
 const MOTS_PORTE = { ouverte: "ouverte", fermee: "fermée", verrouillee: "verrouillée", forcee: "forcée (cassée)" };
 
-function etatPorte(porte) {
+export function etatPorte(porte) {
     // porte forcée par des cambrioleurs : cassée, elle reste ouverte même si la salle est verrouillée
     if (etatsPortes.get(porte).forcee) return "forcee";
     const verrou = sallesDePorte.get(porte).some((s) => etatsSalles.get(s)?.portesFermees);
@@ -421,7 +421,7 @@ function etatPorte(porte) {
     return etatsPortes.get(porte).ouverte ? "ouverte" : "fermee";
 }
 
-function afficherPorte(porte) {
+export function afficherPorte(porte) {
     const etat = etatPorte(porte);
     porte.classList.toggle("ouverte", etat === "ouverte");
     porte.classList.toggle("verrouillee", etat === "verrouillee");

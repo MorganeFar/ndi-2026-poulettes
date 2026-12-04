@@ -3,6 +3,8 @@
 // La partie (intrusions et fuites aléatoires, events.js) ne commence qu'à sa fermeture.
 // Le bouton "Aide" du titre le rouvre à tout moment.
 
+import { partieDemarree, demarrerPartie } from "./events.js";
+
 const tuto = document.getElementById("tuto");
 const tutoEtapes = [...tuto.querySelectorAll(".tuto-etape")];
 const tutoTitre = document.getElementById("tuto-titre");

@@ -209,8 +209,7 @@
                 </div>
             </div>
         </div>
-        <script src="index.js"></script>
-        <script src="events.js"></script>
-        <script src="tuto.js"></script>
+        <!-- modules : tuto.js importe events.js, qui importe index.js (ordre d'exécution conservé) -->
+        <script type="module" src="tuto.js"></script>
     </body>
 </html>

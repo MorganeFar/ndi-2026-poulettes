@@ -10,8 +10,11 @@
 //   - Enfumer : l'équipe présente est ralentie (elle n'agit qu'une fois sur FUMEE_RALENTISSEMENT)
 //   - Envoyer les gardes : l'équipe présente est arrêtée, ses œuvres sont récupérées
 //
-// Utilise index.js (chargé avant) : journal, etatsSalles, etatsPortes, etatPorte,
-// afficherPorte, portesDeSalle, sallesDePorte, PODS_IDS.
+import {
+    journal, PODS_IDS, nomPodAffiche, salleDuPod, clesSallesDuPod, etatsSalles,
+    salleEnfumee, rafraichirFumee, etatsPortes, sallesDePorte, portesDeSalle,
+    etatPorte, afficherPorte,
+} from "./index.js";
 
 const INTRUSION_PAS_MS = 6000;          // les équipes agissent toutes les 6 s
 const INTRUSION_MAX_EQUIPES = 2;        // jusqu'à 2 équipes en même temps
@@ -420,8 +423,8 @@ function demarrerCompteARebours() {
 setInterval(afficherStatutIntrusion, 1000);
 
 // la partie commence quand le tutoriel est fermé (tuto.js appelle demarrerPartie)
-let partieDemarree = false;
-function demarrerPartie() {
+export let partieDemarree = false;
+export function demarrerPartie() {
     if (partieDemarree) return;
     partieDemarree = true;
     fuites_auto = true;
